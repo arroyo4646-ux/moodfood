@@ -10,10 +10,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DishPhoto, GlovoLogo, RestaurantLogo } from '@/components/food/FoodImages';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { DELIVERY_APPS } from '@/domain/catalogData';
-import type { DeliveryAppId } from '@/domain/types';
+import { getRestaurant } from '@/data/hooks';
+import { DELIVERY_APPS, formatPrice } from '@/domain/catalogData';
+import type { DeliveryAppId, Dish } from '@/domain/types';
 import { spacing, useTheme } from '@/theme';
 
 import { useHomeStyles } from './useStyles';
@@ -22,22 +24,24 @@ const SPRING = { damping: 22, stiffness: 220, mass: 0.9 };
 
 export interface DeliverySheetProps {
   visible: boolean;
-  dishName: string;
+  /** Plato que se va a pedir (con su foto y restaurante reales). */
+  dish: Dish | null;
   /** Apps de delivery que el usuario tiene seleccionadas. */
   apps: DeliveryAppId[];
   onSelectApp: (app: DeliveryAppId) => void;
   onClose: () => void;
 }
 
-/** Hoja inferior para elegir la app con la que pedir el plato. */
-export function DeliverySheet({ visible, dishName, apps, onSelectApp, onClose }: DeliverySheetProps) {
+/** Hoja inferior para pedir el plato en la tienda exacta del restaurante en Glovo. */
+export function DeliverySheet({ visible, dish, apps, onSelectApp, onClose }: DeliverySheetProps) {
   const styles = useHomeStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const { height } = useWindowDimensions();
-  const sheetHeight = Math.min(height * 0.62, 520);
+  const sheetHeight = Math.min(height * 0.72, 620);
   const progress = useSharedValue(0);
+  const restaurant = dish ? getRestaurant(dish.restaurantId) : undefined;
 
   useEffect(() => {
     if (visible) {
@@ -73,14 +77,13 @@ export function DeliverySheet({ visible, dishName, apps, onSelectApp, onClose }:
 
         <Animated.View
           style={[styles.sheet, sheetStyle, { paddingBottom: spacing.xl + Math.max(insets.bottom, spacing.md) }]}
+          testID="delivery-sheet"
         >
           <View style={styles.sheetHandle} />
           <View style={styles.sheetHeader}>
             <View style={{ gap: spacing.xs }}>
               <Text variant="heading">Pedir a domicilio</Text>
-              <Text variant="caption" numberOfLines={1}>
-                {dishName}
-              </Text>
+              <Text variant="caption">Se abrirá la tienda exacta en Glovo</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -93,14 +96,44 @@ export function DeliverySheet({ visible, dishName, apps, onSelectApp, onClose }:
             </Pressable>
           </View>
 
+          {dish ? (
+            <View style={styles.sheetDishRow}>
+              <DishPhoto dishId={dish.id} style={styles.sheetDishThumb} testID="delivery-sheet-photo" />
+              <View style={styles.sheetDishInfo}>
+                <Text variant="bodyStrong" numberOfLines={2}>
+                  {dish.name}
+                </Text>
+                <Text variant="bodyStrong" color={colors.primaryDeep}>
+                  {formatPrice(dish.price)}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
+          {restaurant ? (
+            <View style={styles.restaurantCard} testID="delivery-sheet-restaurant">
+              <View style={styles.restaurantLogoBox}>
+                <RestaurantLogo restaurantId={restaurant.id} style={styles.restaurantLogo} />
+              </View>
+              <View style={styles.restaurantText}>
+                <Text variant="bodyStrong" style={styles.restaurantName} numberOfLines={1}>
+                  {restaurant.name}
+                </Text>
+                <Text variant="caption" numberOfLines={2}>
+                  {restaurant.address}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+
           {available.length === 0 ? (
-            <View style={styles.emptySheet}>
+            <View style={styles.emptySheet} testID="delivery-sheet-empty">
               <Icon name="cart" size={32} color={colors.ink300} />
               <Text variant="body" style={{ textAlign: 'center' }}>
-                No tienes ninguna app de delivery seleccionada.
+                No tienes Glovo activado.
               </Text>
               <Text variant="caption" style={{ textAlign: 'center' }}>
-                Añade una en tu perfil para pedir el plato.
+                Actívalo en tu perfil para pedir este plato en su restaurante.
               </Text>
             </View>
           ) : (
@@ -109,20 +142,21 @@ export function DeliverySheet({ visible, dishName, apps, onSelectApp, onClose }:
                 <Pressable
                   key={app.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Pedir con ${app.name}`}
+                  accessibilityLabel={`Pedir en ${app.name}`}
+                  testID={`delivery-app-${app.id}`}
                   onPress={() => {
                     onSelectApp(app.id);
                     close();
                   }}
                   style={({ pressed }) => [styles.appRow, { opacity: pressed ? 0.85 : 1 }]}
                 >
-                  <View style={[styles.appDot, { backgroundColor: app.color }]}>
-                    <Text style={styles.appMonogram}>{app.name.charAt(0)}</Text>
+                  <View style={styles.appRowIcon}>
+                    <GlovoLogo style={styles.appRowLogo} testID="sheet-glovo-logo" />
                   </View>
-                  <Text variant="bodyStrong" style={{ flex: 1 }}>
-                    {app.name}
+                  <Text variant="bodyStrong" style={[styles.appRowTitle, { flex: 1 }]}>
+                    Pedir en {app.name}
                   </Text>
-                  <Icon name="next" size={20} color={colors.ink300} strokeWidth={2.4} />
+                  <Icon name="next" size={20} color="#261713" strokeWidth={2.6} />
                 </Pressable>
               ))}
             </View>

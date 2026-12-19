@@ -1,23 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { GlovoLogo } from '@/components/food/FoodImages';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { DeliveryApp, DeliveryAppId } from '@/domain/types';
-import { fonts, lightColors, makeStyles, radius, useTheme } from '@/theme';
+import { makeStyles, radius, useTheme } from '@/theme';
 
 import { useTileAnimation } from './animations';
 import { selectionHaptic } from './haptics';
-
-/** Texto legible sobre el color de marca (los colores no cambian con el tema). */
-function readableOn(hex: string): string {
-  const c = hex.replace('#', '');
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum > 0.62 ? lightColors.ink900 : lightColors.onPrimary;
-}
 
 export interface DeliveryTileProps {
   app: DeliveryApp;
@@ -27,12 +18,11 @@ export interface DeliveryTileProps {
   onPress: (id: DeliveryAppId) => void;
 }
 
-/** Tarjeta de app de delivery: monograma con el color de marca + nombre + check. */
+/** Tarjeta de app de delivery: logo real de Glovo sobre su amarillo de marca + nombre + check. */
 export function DeliveryTile({ app, index, active, onPress }: DeliveryTileProps) {
   const { colors } = useTheme();
   const styles = useStyles();
   const animated = useTileAnimation(index, active);
-  const fg = readableOn(app.color);
 
   return (
     <Animated.View style={[styles.slot, animated]}>
@@ -48,16 +38,21 @@ export function DeliveryTile({ app, index, active, onPress }: DeliveryTileProps)
         style={[styles.tile, active ? styles.active : styles.inactive]}
       >
         <View style={styles.top}>
-          <View style={[styles.monogram, { backgroundColor: app.color }]}>
-            <Text style={[styles.monogramText, { color: fg }]}>{app.name.charAt(0)}</Text>
+          <View style={[styles.logoBox, { backgroundColor: app.color }]}>
+            <GlovoLogo style={styles.logo} testID="delivery-tile-glovo-logo" />
           </View>
           <View style={[styles.check, active ? styles.checkOn : styles.checkOff]}>
             {active ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
           </View>
         </View>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {app.name}
-        </Text>
+        <View style={styles.textBlock}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {app.name}
+          </Text>
+          <Text variant="caption" numberOfLines={1}>
+            Entrega en Madrid
+          </Text>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -70,14 +65,15 @@ const useStyles = makeStyles((c) =>
     inactive: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1.5, padding: 16 },
     active: { backgroundColor: c.primaryMist, borderColor: c.primary, borderWidth: 3, padding: 14.5 },
     top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-    monogram: {
-      width: 46,
+    logoBox: {
       height: 46,
-      borderRadius: 23,
+      paddingHorizontal: 12,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    monogramText: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 24 },
+    logo: { width: 58, height: 20 },
+    textBlock: { gap: 2 },
     check: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     checkOff: { borderWidth: 2, borderColor: c.ink300 },
     checkOn: { backgroundColor: c.primary },

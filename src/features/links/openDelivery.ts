@@ -1,21 +1,28 @@
 import { Linking } from 'react-native';
 
-import type { DeliveryAppId } from '@/domain/types';
+import { RESTAURANTS } from '@/data/catalog';
+import type { Restaurant } from '@/domain/types';
 
-const HOSTS: Record<DeliveryAppId, string> = {
-  justeat: 'https://www.just-eat.es',
-  ubereats: 'https://www.ubereats.com/es',
-  glovo: 'https://glovoapp.com/es',
-};
-
-/** URL del buscador de la app de delivery para un plato/categoría. */
-export function deliverySearchUrl(app: DeliveryAppId, query: string): string {
-  return `${HOSTS[app]}/search?q=${encodeURIComponent(query)}`;
+/** URL de la tienda concreta en Glovo donde se vende el plato. */
+export function restaurantUrl(restaurant: Restaurant): string {
+  return restaurant.url;
 }
 
-/** Abre la app de delivery (o el navegador) con la búsqueda del plato. */
-export async function openDeliverySearch(app: DeliveryAppId, query: string): Promise<void> {
-  const url = deliverySearchUrl(app, query);
-  const supported = await Linking.canOpenURL(url).catch(() => false);
-  if (supported) await Linking.openURL(url);
+/** URL de la tienda de Glovo por id de restaurante (undefined si no existe). */
+export function getRestaurantUrl(restaurantId: string): string | undefined {
+  return RESTAURANTS.find((r) => r.id === restaurantId)?.url;
+}
+
+/**
+ * Abre la tienda concreta del restaurante en Glovo (app o navegador).
+ * Así el pedido aterriza en el menú real del local, no en una búsqueda genérica.
+ */
+export async function openRestaurantOnGlovo(restaurantId: string): Promise<void> {
+  const url = getRestaurantUrl(restaurantId);
+  if (!url) return;
+  try {
+    await Linking.openURL(url);
+  } catch {
+    // Si el sistema no puede abrir el enlace, no rompemos la pantalla.
+  }
 }

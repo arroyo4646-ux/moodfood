@@ -8,11 +8,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { DishArt } from '@/components/dish/DishArt';
-import { Button } from '@/components/ui/Button';
+import { DishPhoto, GlovoLogo, RestaurantLogo } from '@/components/food/FoodImages';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { BUDGETS } from '@/domain/catalogData';
+import { getRestaurant } from '@/data/hooks';
+import { BUDGETS, formatPrice } from '@/domain/catalogData';
 import type { Recommendation } from '@/domain/types';
 import { useTheme } from '@/theme';
 
@@ -34,7 +34,7 @@ function InfoChip({ icon, label }: { icon: IconName; label: string }) {
   const { colors } = useTheme();
   return (
     <View style={styles.infoChip} accessible accessibilityLabel={label}>
-      <Icon name={icon} size={16} color={colors.primaryDeep} strokeWidth={2.2} />
+      <Icon name={icon} size={15} color={colors.primaryDeep} strokeWidth={2.2} />
       <Text variant="caption" color={colors.primaryDeep}>
         {label}
       </Text>
@@ -46,36 +46,46 @@ function SecondaryButton({
   icon,
   label,
   onPress,
-  filled,
+  selected,
+  testID,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  filled?: boolean;
+  selected?: boolean;
+  testID?: string;
 }) {
   const styles = useHomeStyles();
   const { colors } = useTheme();
-  const fg = filled ? colors.primary : colors.ink900;
+  const fg = selected ? colors.primary : colors.ink900;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ selected: !!filled }}
+      accessibilityState={{ selected: !!selected }}
+      testID={testID}
       onPress={onPress}
-      style={({ pressed }) => [styles.secondaryBtn, { opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [
+        styles.secondaryBtn,
+        selected && styles.secondaryBtnSelected,
+        { opacity: pressed ? 0.85 : 1 },
+      ]}
     >
-      <Icon name={icon} size={22} color={fg} strokeWidth={2.4} fill={filled ? colors.primary : 'none'} />
-      <Text variant="bodyStrong">{label}</Text>
+      <Icon name={icon} size={20} color={fg} strokeWidth={2.4} fill={selected ? colors.primary : 'none'} />
+      <Text variant="bodyStrong" style={{ fontSize: 15 }}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
-/** Tarjeta de resultado: arte del plato, nombre, motivo, info y acciones. */
+/** Tarjeta de resultado: foto real del plato, restaurante concreto, precio y CTA a Glovo. */
 export function ResultCard({ recommendation, saved, onOrder, onReroll, onToggleSave }: ResultCardProps) {
   const styles = useHomeStyles();
   const reduce = useReducedMotion();
   const enter = useSharedValue(0);
   const { dish, reason } = recommendation;
+  const restaurant = getRestaurant(dish.restaurantId);
 
   // Entra con fade + scale + spring al montar y vuelve a saltar en cada "Otra".
   useEffect(() => {
@@ -89,29 +99,88 @@ export function ResultCard({ recommendation, saved, onOrder, onReroll, onToggleS
   }));
 
   const budgetMeta = BUDGETS.find((b) => b.id === dish.budget);
+  const dietTags = [
+    dish.vegan ? 'Vegano' : dish.vegetarian ? 'Vegetariano' : null,
+    dish.glutenFree ? 'Sin gluten' : null,
+    dish.lactoseFree ? 'Sin lactosa' : null,
+  ].filter((t): t is string => t !== null);
 
   return (
     <Animated.View style={[styles.cardShadow, cardStyle]} testID="result-card">
       <View style={styles.cardClip}>
-        <DishArt emoji={dish.emoji} seed={dish.id} emojiSize={112} style={styles.art} testID="result-art" />
+        <View style={styles.photoWrap}>
+          <DishPhoto
+            dishId={dish.id}
+            style={styles.photo}
+            testID="result-art"
+            accessibilityLabel={`Foto de ${dish.name}`}
+          />
+        </View>
         <View style={styles.cardBody}>
-          <Text variant="title">{dish.name}</Text>
-          <Text variant="body">{reason}</Text>
+          <View style={styles.restaurantRow} testID="result-restaurant">
+            <View style={styles.restaurantLogoBox}>
+              <RestaurantLogo restaurantId={dish.restaurantId} style={styles.restaurantLogo} />
+            </View>
+            <View style={styles.restaurantText}>
+              <Text variant="bodyStrong" style={styles.restaurantName} numberOfLines={1}>
+                {restaurant?.name ?? dish.restaurantId}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {restaurant?.address ?? 'Madrid'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.titleRow}>
+            <Text variant="title" style={styles.dishTitle} accessibilityRole="header">
+              {dish.name}
+            </Text>
+            <Text style={styles.price} testID="result-price">
+              {formatPrice(dish.price)}
+            </Text>
+          </View>
+
+          <Text variant="body" style={styles.reason}>
+            {reason}
+          </Text>
 
           <View style={styles.infoChips}>
-            <InfoChip icon="clock" label={`${dish.minutes} min`} />
-            <InfoChip icon="wallet" label={budgetMeta ? budgetMeta.symbol : dish.budget} />
-            {dish.keywords.map((k) => (
+            <InfoChip icon="wallet" label={budgetMeta ? budgetMeta.label : dish.budget} />
+            {dietTags.map((tag) => (
+              <View key={tag} style={styles.tagChip} accessible accessibilityLabel={tag}>
+                <Text variant="caption">{tag}</Text>
+              </View>
+            ))}
+            {dish.keywords.slice(0, 2).map((k) => (
               <View key={k} style={styles.tagChip} accessible accessibilityLabel={k}>
                 <Text variant="caption">{k}</Text>
               </View>
             ))}
           </View>
 
-          <Button label="Pedir" variant="brand" icon="cart" onPress={onOrder} testID="order-button" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Pedir en Glovo"
+            testID="order-button"
+            onPress={onOrder}
+            style={({ pressed }) => [styles.glovoBtn, pressed && styles.glovoBtnPressed]}
+          >
+            <GlovoLogo style={styles.glovoBtnLogo} testID="order-glovo-logo" />
+            <Text variant="bodyStrong" style={styles.glovoBtnText}>
+              Pedir en Glovo
+            </Text>
+            <Icon name="next" size={20} color="#261713" strokeWidth={2.6} />
+          </Pressable>
+
           <View style={styles.actionRow}>
-            <SecondaryButton icon="shuffle" label="Otra" onPress={onReroll} />
-            <SecondaryButton icon="heart" label="Guardar" onPress={onToggleSave} filled={saved} />
+            <SecondaryButton icon="shuffle" label="Otra" onPress={onReroll} testID="reroll-button" />
+            <SecondaryButton
+              icon="heart"
+              label="Guardar"
+              onPress={onToggleSave}
+              selected={saved}
+              testID="save-button"
+            />
           </View>
         </View>
       </View>

@@ -1,6 +1,6 @@
 import { DISHES } from '@/data/catalog';
 
-import { dietCompatible, mulberry32, rankDishes, recommend, scoreDish } from '../match';
+import { buildReason, dietCompatible, mulberry32, rankDishes, recommend, scoreDish } from '../match';
 import type { MatchInput, MoodId } from '../types';
 
 const input: MatchInput = { mealType: 'cena', mood: 'cansado', budget: 'medio', diets: ['ninguna'] };
@@ -63,6 +63,26 @@ describe('domain/match', () => {
       const r2 = recommend(DISHES, input, [r1.dish.id], seed)!;
       expect(r2.dish.id).not.toBe(r1.dish.id);
     }
+  });
+
+  it('la razón no inventa minutos de entrega ni emojis', () => {
+    const dish = DISHES[0];
+    for (const mood of ['cansado', 'feliz', 'estresado', 'hambriento', 'aventurero', 'ligero', 'triste', 'celebracion'] as MoodId[]) {
+      const reason = buildReason({ ...input, mood }, dish);
+      expect(reason.length).toBeGreaterThan(0);
+      expect(reason).not.toMatch(/\b\d+\s*(min|minutos?)\b/i);
+      expect(reason).not.toMatch(/[\u{1F300}-\u{1FAFF}\u{2700}-\u{27BF}]/u);
+    }
+  });
+
+  it('añade "te reconfortará" solo con platos reconfortantes y ánimo cansado, estresado o triste', () => {
+    const comfort = { ...DISHES[0], keywords: ['pizza', 'horno'] };
+    const light = { ...DISHES[0], keywords: ['ensalada'] };
+    expect(buildReason({ ...input, mood: 'cansado' }, comfort)).toMatch(/te reconfortará$/);
+    expect(buildReason({ ...input, mood: 'estresado' }, comfort)).toMatch(/te reconfortará$/);
+    expect(buildReason({ ...input, mood: 'triste' }, comfort)).toMatch(/te reconfortará$/);
+    expect(buildReason({ ...input, mood: 'feliz' }, comfort)).not.toMatch(/te reconfortará/);
+    expect(buildReason({ ...input, mood: 'cansado' }, light)).not.toMatch(/te reconfortará/);
   });
 
   it('devuelve null si no hay platos compatibles', () => {

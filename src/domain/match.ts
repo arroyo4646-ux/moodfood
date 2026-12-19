@@ -48,9 +48,9 @@ export function scoreDish(dish: Dish, input: MatchInput, rng: () => number): num
   // Presupuesto: +10 exacto, penaliza si se pasa.
   score += budgetPenalty(dish, input.budget) * 10 + (dish.budget === input.budget ? 10 : 0);
 
-  // Rápido suma cuando hay poca energía; lento resta cuando estás cansado/estresado.
+  // Con poca energía suma lo reconfortante, caliente o de calle (sin tiempos inventados).
   if (input.mood === 'cansado' || input.mood === 'estresado') {
-    score += dish.minutes <= 25 ? 8 : dish.minutes >= 45 ? -8 : 0;
+    if (dish.keywords.some((k) => ['reconfortante', 'caliente', 'callejero', 'horno'].includes(k))) score += 8;
   }
 
   // Ligero: premia platos sanos.
@@ -83,8 +83,11 @@ const MOOD_REASON: Record<MoodId, string> = {
 /** Genera la razón legible del porqué se recomienda el plato. */
 export function buildReason(input: MatchInput, dish: Dish): string {
   const mood = MOOD_REASON[input.mood];
-  const time = dish.minutes <= 15 ? ' y está listo en un momento' : dish.minutes >= 40 ? ' y merece la pena la espera' : '';
-  return `${mood}${time}`;
+  const comfort = dish.keywords.some((k) => ['reconfortante', 'caliente', 'callejero', 'horno'].includes(k));
+  const extra = comfort && (input.mood === 'cansado' || input.mood === 'estresado' || input.mood === 'triste')
+    ? ' y te reconfortará'
+    : '';
+  return `${mood}${extra}`;
 }
 
 /** Lista de candidatos ordenados por puntuación (excluye los `exclude` y los incompatibles). */

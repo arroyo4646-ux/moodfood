@@ -24,7 +24,7 @@ export interface PreferencesState {
 
 const initial = {
   diets: ['ninguna'] as DietId[],
-  deliveryApps: ['justeat', 'ubereats', 'glovo'] as DeliveryAppId[],
+  deliveryApps: ['glovo'] as DeliveryAppId[],
   budget: 'medio' as BudgetId,
   onboarded: false,
 };
@@ -64,7 +64,11 @@ export const usePreferencesStore = create<PreferencesState>()(
         onboarded: s.onboarded,
       }),
       onRehydrateStorage: () => () => {
-        usePreferencesStore.setState({ hydrated: true });
+        // Solo Glovo está integrado: descartamos apps antiguas persistidas.
+        usePreferencesStore.setState((s) => ({
+          hydrated: true,
+          deliveryApps: s.deliveryApps.filter((a) => a === 'glovo'),
+        }));
       },
     },
   ),

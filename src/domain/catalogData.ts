@@ -1,21 +1,21 @@
 import type { BudgetMeta, DeliveryApp, Diet, MealTypeMeta, Mood } from './types';
 
 export const MEAL_TYPES: MealTypeMeta[] = [
-  { id: 'desayuno', label: 'Desayuno', emoji: '🌅' },
-  { id: 'comida', label: 'Comida', emoji: '🍽️' },
-  { id: 'merienda', label: 'Merienda', emoji: '☕' },
-  { id: 'cena', label: 'Cena', emoji: '🌙' },
+  { id: 'desayuno', label: 'Desayuno' },
+  { id: 'comida', label: 'Comida' },
+  { id: 'merienda', label: 'Merienda' },
+  { id: 'cena', label: 'Cena' },
 ];
 
 export const MOODS: Mood[] = [
-  { id: 'cansado', label: 'Cansado', emoji: '😴' },
-  { id: 'feliz', label: 'Feliz', emoji: '😄' },
-  { id: 'estresado', label: 'Estresado', emoji: '😮‍💨' },
-  { id: 'hambriento', label: 'Hambriento', emoji: '🤤' },
-  { id: 'aventurero', label: 'Aventurero', emoji: '🤠' },
-  { id: 'ligero', label: 'Ligero', emoji: '🌱' },
-  { id: 'triste', label: 'Triste', emoji: '😢' },
-  { id: 'celebracion', label: 'Celebrando', emoji: '🎉' },
+  { id: 'cansado', label: 'Cansado' },
+  { id: 'feliz', label: 'Feliz' },
+  { id: 'estresado', label: 'Estresado' },
+  { id: 'hambriento', label: 'Hambriento' },
+  { id: 'aventurero', label: 'Aventurero' },
+  { id: 'ligero', label: 'Ligero' },
+  { id: 'triste', label: 'Triste' },
+  { id: 'celebracion', label: 'Celebrando' },
 ];
 
 export const DIETS: Diet[] = [
@@ -32,8 +32,18 @@ export const BUDGETS: BudgetMeta[] = [
   { id: 'caro', label: 'Capricho', symbol: '$$$' },
 ];
 
+export const GLOVO_YELLOW = '#FFC244';
+
 export const DELIVERY_APPS: DeliveryApp[] = [
-  { id: 'justeat', name: 'Just Eat', color: '#FF8000' },
-  { id: 'ubereats', name: 'Uber Eats', color: '#06C167' },
-  { id: 'glovo', name: 'Glovo', color: '#FFC244' },
+  { id: 'glovo', name: 'Glovo', color: GLOVO_YELLOW },
 ];
+
+/** Presupuesto derivado del precio real del plato (EUR). */
+export function budgetForPrice(price: number): BudgetMeta['id'] {
+  return price <= 9 ? 'barato' : price <= 16 ? 'medio' : 'caro';
+}
+
+/** Formato de precio en euros: 18,95 €. */
+export function formatPrice(price: number): string {
+  return `${price.toFixed(2).replace('.', ',')} €`;
+}

@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useRecommendation } from '@/data/hooks';
 import type { BudgetId, DeliveryAppId, MatchInput, MealType, MoodId, Recommendation } from '@/domain/types';
-import { openDeliverySearch } from '@/features/links/openDelivery';
+import { openRestaurantOnGlovo } from '@/features/links/openDelivery';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
@@ -81,9 +81,9 @@ export default function HomeScreen() {
   }, []);
 
   const handleSelectApp = useCallback(
-    (app: DeliveryAppId) => {
+    (_app: DeliveryAppId) => {
       haptic('light');
-      if (shown) void openDeliverySearch(app, shown.dish.name);
+      if (shown) void openRestaurantOnGlovo(shown.dish.restaurantId);
     },
     [shown],
   );
@@ -162,7 +162,7 @@ export default function HomeScreen() {
 
       <DeliverySheet
         visible={sheetVisible}
-        dishName={shown?.dish.name ?? ''}
+        dish={shown?.dish ?? null}
         apps={deliveryApps}
         onSelectApp={handleSelectApp}
         onClose={closeSheet}

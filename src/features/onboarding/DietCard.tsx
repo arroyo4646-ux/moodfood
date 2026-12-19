@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { Diet, DietId } from '@/domain/types';
 import { makeStyles, radius, useTheme } from '@/theme';
@@ -9,13 +9,13 @@ import { makeStyles, radius, useTheme } from '@/theme';
 import { useTileAnimation } from './animations';
 import { selectionHaptic } from './haptics';
 
-/** Emoji por dieta (el contrato `DIETS` solo trae id/label). */
-const DIET_EMOJI: Record<DietId, string> = {
-  ninguna: '🍽️',
-  vegetariano: '🥦',
-  vegano: '🌱',
-  sin_gluten: '🌾',
-  sin_lactosa: '🥛',
+/** Icono de línea por dieta (el contrato `DIETS` solo trae id/label). */
+const DIET_ICONS: Record<DietId, IconName> = {
+  ninguna: 'utensils',
+  vegetariano: 'bowl',
+  vegano: 'leaf',
+  sin_gluten: 'wheat',
+  sin_lactosa: 'milk',
 };
 
 export interface DietCardProps {
@@ -26,7 +26,7 @@ export interface DietCardProps {
   onPress: (id: DietId) => void;
 }
 
-/** Tarjeta de dieta seleccionable: emoji + etiqueta + check. */
+/** Tarjeta de dieta seleccionable: icono + etiqueta + check. */
 export function DietCard({ diet, index, active, onPress }: DietCardProps) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -46,7 +46,9 @@ export function DietCard({ diet, index, active, onPress }: DietCardProps) {
         style={[styles.tile, active ? styles.active : styles.inactive]}
       >
         <View style={styles.top}>
-          <Text style={styles.emoji}>{DIET_EMOJI[diet.id]}</Text>
+          <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
+            <Icon name={DIET_ICONS[diet.id]} size={24} color={active ? colors.primaryDeep : colors.ink600} strokeWidth={2.1} />
+          </View>
           <View style={[styles.check, active ? styles.checkOn : styles.checkOff]}>
             {active ? <Icon name="check" size={16} color={colors.onPrimary} strokeWidth={3} /> : null}
           </View>
@@ -67,7 +69,15 @@ const useStyles = makeStyles((c) =>
     inactive: { backgroundColor: c.card, borderColor: c.line, borderWidth: 1.5, padding: 16 },
     active: { backgroundColor: c.primaryMist, borderColor: c.primary, borderWidth: 3, padding: 14.5 },
     top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-    emoji: { fontSize: 34, lineHeight: 40 },
+    iconWrap: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: c.bg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    iconWrapActive: { backgroundColor: c.card },
     check: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     checkOff: { borderWidth: 2, borderColor: c.ink300 },
     checkOn: { backgroundColor: c.primary },

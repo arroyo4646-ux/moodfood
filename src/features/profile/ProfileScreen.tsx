@@ -117,7 +117,7 @@ export function ProfileScreen() {
           </View>
         </Field>
 
-        <Field label="Apps de delivery">
+        <Field label="App de delivery">
           <View style={styles.chips}>
             {DELIVERY_APPS.map((a) => (
               <Chip

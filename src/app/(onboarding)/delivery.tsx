@@ -26,14 +26,14 @@ export default function DeliveryScreen() {
   return (
     <ScreenLayout
       top={<ProgressBar step={2} total={2} />}
-      title="¿Dónde sueles pedir?"
-      subtitle="Añadiremos atajos para pedir en tus apps favoritas."
+      title="¿Dónde pides?"
+      subtitle="De momento trabajamos solo con Glovo: abriremos la tienda exacta de cada restaurante en Madrid."
       footer={
         <>
           <SelectionHint
             testID="selection-hint"
-            strong={count === 0 ? 'Sin apps' : `${count} ${count === 1 ? 'app' : 'apps'}`}
-            rest="Podrás cambiarlas en tu perfil"
+            strong={count === 0 ? 'Sin app' : 'Glovo activado'}
+            rest="Podrás cambiarlo en tu perfil"
           />
           <Button label="Empezar a descubrir" testID="continue-button" onPress={finish} />
         </>

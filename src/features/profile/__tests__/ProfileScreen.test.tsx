@@ -50,7 +50,7 @@ beforeEach(() => {
   mockReplace.mockClear();
   usePreferencesStore.setState({
     diets: ['ninguna'],
-    deliveryApps: ['justeat', 'ubereats', 'glovo'],
+    deliveryApps: ['glovo'],
     budget: 'medio',
   });
   useFavoritesStore.setState({ saved: ['pizza-margarita'] });
@@ -71,10 +71,13 @@ describe('ProfileScreen', () => {
     expect(usePreferencesStore.getState().budget).toBe('caro');
   });
 
-  it('alterna apps de delivery con toggleDeliveryApp', async () => {
+  it('alterna la app de delivery (solo Glovo) con toggleDeliveryApp', async () => {
     await render(<ProfileScreen />);
-    await fireEvent.press(screen.getByTestId('app-justeat'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual(['ubereats', 'glovo']);
+    expect(screen.getByTestId('app-glovo').props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(screen.getByTestId('app-glovo'));
+    expect(usePreferencesStore.getState().deliveryApps).toEqual([]);
+    await fireEvent.press(screen.getByTestId('app-glovo'));
+    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
   });
 
   it('cambia la apariencia', async () => {

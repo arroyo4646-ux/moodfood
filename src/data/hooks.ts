@@ -1,14 +1,19 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { recommend } from '@/domain/match';
-import type { Dish, MatchInput, Recommendation } from '@/domain/types';
+import type { Dish, MatchInput, Recommendation, Restaurant } from '@/domain/types';
 import { useFavoritesStore } from '@/store/favoritesStore';
 
-import { DISHES } from './catalog';
+import { DISHES, RESTAURANTS } from './catalog';
 
 /** Busca un plato del catálogo por id. */
 export function getDish(id: string): Dish | undefined {
   return DISHES.find((d) => d.id === id);
+}
+
+/** Busca un restaurante del catálogo por id. */
+export function getRestaurant(id: string): Restaurant | undefined {
+  return RESTAURANTS.find((r) => r.id === id);
 }
 
 const EMPTY: string[] = [];

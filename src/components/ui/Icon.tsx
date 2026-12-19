@@ -31,7 +31,16 @@ export type IconName =
   | 'clock'
   | 'wallet'
   | 'flame'
-  | 'utensils';
+  | 'utensils'
+  | 'coffee'
+  | 'leaf'
+  | 'wheat'
+  | 'milk'
+  | 'batteryLow'
+  | 'smile'
+  | 'wind'
+  | 'compass'
+  | 'cloudRain';
 
 /** Iconos de trazo 24x24. */
 const glyphs: Record<IconName, (c: string) => React.ReactNode> = {
@@ -116,6 +125,56 @@ const glyphs: Record<IconName, (c: string) => React.ReactNode> = {
     <>
       <Path d="M7 3v6a2 2 0 0 0 4 0V3M9 3v18" stroke={c} />
       <Path d="M16 3c-1.4 1.1-2 2.6-2 4.3 0 1.4.5 2.2 1.6 2.7V21" stroke={c} />
+    </>
+  ),
+  coffee: (c) => (
+    <>
+      <Path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8z" stroke={c} />
+      <Path d="M17 9.5h1.5a2.5 2.5 0 0 1 0 5H17M7 3.5c-.7.8-.7 1.7 0 2.5M11 3.5c-.7.8-.7 1.7 0 2.5" stroke={c} />
+    </>
+  ),
+  leaf: (c) => (
+    <>
+      <Path d="M5 19C4.5 11 10 5 20 4c.5 9-5 15-13 15H5z" stroke={c} />
+      <Path d="M5 19c3-5.5 6.5-9 11-11.5" stroke={c} />
+    </>
+  ),
+  wheat: (c) => (
+    <>
+      <Path d="M12 21V4M12 7c-2 0-3.5-1.5-3.5-3.5C10.5 3.5 12 5 12 7zM12 7c2 0 3.5-1.5 3.5-3.5C13.5 3.5 12 5 12 7zM12 12c-2 0-3.5-1.5-3.5-3.5C10.5 8.5 12 10 12 12zM12 12c2 0 3.5-1.5 3.5-3.5C13.5 8.5 12 10 12 12zM12 17c-2 0-3.5-1.5-3.5-3.5C10.5 13.5 12 15 12 17zM12 17c2 0 3.5-1.5 3.5-3.5C13.5 13.5 12 15 12 17z" stroke={c} />
+    </>
+  ),
+  milk: (c) => (
+    <>
+      <Path d="M7 3h7l3 4.5V21H7V3z" stroke={c} />
+      <Path d="M14 3v4.5h3M7 10h10M7 17h10" stroke={c} />
+    </>
+  ),
+  batteryLow: (c) => (
+    <>
+      <Path d="M3 8h16v8H3zM21 10.5v3" stroke={c} />
+      <Path d="M6 11v2" stroke={c} />
+    </>
+  ),
+  smile: (c) => (
+    <>
+      <Circle cx="12" cy="12" r="9" stroke={c} />
+      <Path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" stroke={c} />
+    </>
+  ),
+  wind: (c) => (
+    <Path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5M3 12h15a2.5 2.5 0 1 1-2.5 2.5M3 16h7a2 2 0 1 1-2 2" stroke={c} />
+  ),
+  compass: (c) => (
+    <>
+      <Circle cx="12" cy="12" r="9" stroke={c} />
+      <Path d="M15.5 8.5l-2 5-5 2 2-5 5-2z" stroke={c} />
+    </>
+  ),
+  cloudRain: (c) => (
+    <>
+      <Path d="M7 16a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.5a3.5 3.5 0 0 1 1.5 6.8" stroke={c} />
+      <Path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2" stroke={c} />
     </>
   ),
 };

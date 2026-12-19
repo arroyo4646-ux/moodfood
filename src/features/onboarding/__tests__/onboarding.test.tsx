@@ -85,15 +85,16 @@ describe('DietCard', () => {
 });
 
 describe('DeliveryTile', () => {
-  it('renderiza nombre, monograma y llama a onPress con el id', async () => {
+  it('renderiza Glovo con su logo real y llama a onPress con el id', async () => {
     const onPress = jest.fn();
     await render(<DeliveryTile app={DELIVERY_APPS[0]} index={0} active={false} onPress={onPress} />);
-    const tile = screen.getByTestId('delivery-tile-justeat');
-    expect(screen.getByText('Just Eat')).toBeTruthy();
-    expect(screen.getByText('J')).toBeTruthy();
+    const tile = screen.getByTestId('delivery-tile-glovo');
+    expect(screen.getByText('Glovo')).toBeTruthy();
+    expect(screen.getByTestId('delivery-tile-glovo-logo')).toBeTruthy();
+    expect(screen.queryByText('J')).toBeNull();
     expect(tile.props.accessibilityState).toEqual({ checked: false });
     await fireEvent.press(tile);
-    expect(onPress).toHaveBeenCalledWith('justeat');
+    expect(onPress).toHaveBeenCalledWith('glovo');
   });
 });
 
@@ -142,15 +143,20 @@ describe('DietsScreen', () => {
 describe('DeliveryScreen', () => {
   it('completa el onboarding y abre el inicio', async () => {
     await render(<DeliveryScreen />);
-    expect(screen.getByText('¿Dónde sueles pedir?')).toBeTruthy();
+    expect(screen.getByText('¿Dónde pides?')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('continue-button'));
     expect(usePreferencesStore.getState().onboarded).toBe(true);
     expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/home');
   });
 
-  it('permite quitar apps', async () => {
+  it('permite activar y desactivar Glovo', async () => {
     await render(<DeliveryScreen />);
+    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
+    expect(screen.getByText('Glovo activado')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delivery-tile-glovo'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual(['justeat', 'ubereats']);
+    expect(usePreferencesStore.getState().deliveryApps).toEqual([]);
+    expect(screen.getByText('Sin app')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('delivery-tile-glovo'));
+    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
   });
 });

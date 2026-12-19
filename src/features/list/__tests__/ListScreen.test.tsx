@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { useFavoritesStore } from '@/store/favoritesStore';
 
@@ -26,22 +27,13 @@ jest.mock('react-native-reanimated', () => {
       return ref.current;
     },
     useAnimatedStyle: () => ({}),
+    useReducedMotion: () => false,
     withSpring: (toValue: number) => toValue,
     withTiming: (toValue: number, _config: unknown, callback?: (finished: boolean) => void) => {
       if (typeof callback === 'function') callback(true);
       return toValue;
     },
     runOnJS: (fn: unknown) => fn,
-  };
-});
-
-// El arte generativo es un contrato compartido: aquí basta un View con el emoji.
-jest.mock('@/components/dish/DishArt', () => {
-  const React = require('react');
-  const { View, Text } = require('react-native');
-  return {
-    DishArt: ({ emoji, testID }: { emoji: string; testID?: string }) =>
-      React.createElement(View, { testID }, React.createElement(Text, null, emoji)),
   };
 });
 
@@ -59,9 +51,19 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+const PEPPERONI = 'telepizza-pepe-pepperoni';
+const BURGER = 'vicio-cheeseburger-trufada';
+
+let openUrlSpy: jest.SpyInstance;
+
 beforeEach(() => {
   mockNavigate.mockClear();
   useFavoritesStore.setState({ saved: [] });
+  openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  openUrlSpy.mockRestore();
 });
 
 describe('ListScreen', () => {
@@ -73,27 +75,57 @@ describe('ListScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/(tabs)/home');
   });
 
-  it('resuelve y muestra los platos guardados con su contador', async () => {
-    useFavoritesStore.setState({ saved: ['pizza-margarita', 'ramen'] });
+  it('resuelve y muestra los platos guardados con su contador, foto y restaurante reales', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI, BURGER] });
     await render(<ListScreen />);
-    expect(screen.getByText('Pizza margarita')).toBeTruthy();
-    expect(screen.getByText('Ramen')).toBeTruthy();
+    expect(screen.getByText('Pepe Pepperoni Mediana')).toBeTruthy();
+    expect(screen.getByText('Cheeseburger Trufada')).toBeTruthy();
     expect(screen.getByText('2 platos')).toBeTruthy();
+    expect(screen.getByText('Telepizza')).toBeTruthy();
+    expect(screen.getByText('VICIO')).toBeTruthy();
+    expect(screen.getByText('18,95 €')).toBeTruthy();
+    expect(screen.getByTestId(`dish-photo-${PEPPERONI}`)).toBeTruthy();
+  });
+
+  it('ignora ids de favoritos que ya no existen en el catálogo', async () => {
+    useFavoritesStore.setState({ saved: ['pizza-margarita', PEPPERONI] });
+    await render(<ListScreen />);
+    expect(screen.getByText('Pepe Pepperoni Mediana')).toBeTruthy();
+    expect(screen.queryByTestId('dish-card-pizza-margarita')).toBeNull();
+    expect(screen.getByText('1 plato')).toBeTruthy();
   });
 
   it('quita un plato al pulsar su botón de quitar', async () => {
-    useFavoritesStore.setState({ saved: ['pizza-margarita', 'ramen'] });
+    useFavoritesStore.setState({ saved: [PEPPERONI, BURGER] });
     await render(<ListScreen />);
-    await fireEvent.press(screen.getByTestId('dish-remove-pizza-margarita'));
-    expect(useFavoritesStore.getState().saved).toEqual(['ramen']);
-    expect(screen.queryByTestId('dish-card-pizza-margarita')).toBeNull();
+    await fireEvent.press(screen.getByTestId(`dish-remove-${PEPPERONI}`));
+    expect(useFavoritesStore.getState().saved).toEqual([BURGER]);
+    expect(screen.queryByTestId(`dish-card-${PEPPERONI}`)).toBeNull();
   });
 
-  it('abre el detalle y permite quitar desde ahí', async () => {
-    useFavoritesStore.setState({ saved: ['pizza-margarita'] });
+  it('abre el detalle con la foto, el restaurante y el precio reales', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI] });
     await render(<ListScreen />);
-    await fireEvent.press(screen.getByTestId('dish-card-pizza-margarita'));
+    await fireEvent.press(screen.getByTestId(`dish-card-${PEPPERONI}`));
     expect(screen.getByTestId('dish-detail-sheet')).toBeTruthy();
+    expect(screen.getByTestId('dish-detail-photo')).toBeTruthy();
+    expect(screen.getByTestId('dish-detail-restaurant')).toBeTruthy();
+    expect(screen.getByText('Calle Del Príncipe De Vergara 55, 28006 Madrid')).toBeTruthy();
+    expect(screen.getByTestId('detail-glovo-logo')).toBeTruthy();
+  });
+
+  it('el botón de pedir en el detalle abre la tienda exacta de Glovo del restaurante', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI] });
+    await render(<ListScreen />);
+    await fireEvent.press(screen.getByTestId(`dish-card-${PEPPERONI}`));
+    await fireEvent.press(screen.getByTestId('dish-detail-order'));
+    expect(openUrlSpy).toHaveBeenCalledWith('https://glovoapp.com/es/es/madrid/stores/telepizza-madrid');
+  });
+
+  it('permite quitar desde el detalle', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI] });
+    await render(<ListScreen />);
+    await fireEvent.press(screen.getByTestId(`dish-card-${PEPPERONI}`));
     await fireEvent.press(screen.getByTestId('dish-detail-remove'));
     expect(useFavoritesStore.getState().saved).toEqual([]);
     expect(screen.queryByTestId('dish-detail-sheet')).toBeNull();

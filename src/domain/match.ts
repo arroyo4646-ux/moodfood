@@ -1,0 +1,117 @@
+import type { Dish, MatchInput, MoodId, Recommendation } from './types';
+
+/**
+ * Motor de recomendación de Moodfood (lógica pura, sin dependencias de UI).
+ * Dado el check-in (tipo de comida + ánimo + presupuesto + dietas), puntúa cada plato
+ * y devuelve el que mejor encaja, con una razón legible.
+ */
+
+/** PRNG determinista (mulberry32) para que "sorpréndeme" varíe sin perder reproducibilidad. */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** ¿El plato respeta las restricciones dietéticas del usuario? */
+export function dietCompatible(dish: Dish, diets: MatchInput['diets']): boolean {
+  if (diets.includes('vegano') && !dish.vegan) return false;
+  if (diets.includes('vegetariano') && !dish.vegetarian) return false;
+  if (diets.includes('sin_gluten') && !dish.glutenFree) return false;
+  if (diets.includes('sin_lactosa') && !dish.lactoseFree) return false;
+  return true;
+}
+
+/** Ajuste de presupuesto: 0 = exacto, -1/-2 = se pasa (más caro que lo pedido). */
+function budgetPenalty(dish: Dish, budget: MatchInput['budget']): number {
+  const order: MatchInput['budget'][] = ['barato', 'medio', 'caro'];
+  const diff = order.indexOf(dish.budget) - order.indexOf(budget);
+  // Pedir algo más caro de lo marcado penaliza; más barato no penaliza.
+  return diff > 0 ? -diff : 0;
+}
+
+/** Puntuación 0-100 de un plato frente al check-in del usuario. */
+export function scoreDish(dish: Dish, input: MatchInput, rng: () => number): number {
+  if (!dietCompatible(dish, input.diets)) return -1;
+  if (!dish.mealTypes.includes(input.mealType)) return -1;
+
+  let score = 50;
+
+  // Ánimo: +20 si el plato está etiquetado con el ánimo actual.
+  if (dish.moods.includes(input.mood)) score += 20;
+
+  // Presupuesto: +10 exacto, penaliza si se pasa.
+  score += budgetPenalty(dish, input.budget) * 10 + (dish.budget === input.budget ? 10 : 0);
+
+  // Rápido suma cuando hay poca energía; lento resta cuando estás cansado/estresado.
+  if (input.mood === 'cansado' || input.mood === 'estresado') {
+    score += dish.minutes <= 25 ? 8 : dish.minutes >= 45 ? -8 : 0;
+  }
+
+  // Ligero: premia platos sanos.
+  if (input.mood === 'ligero') {
+    if (dish.keywords.some((k) => ['saludable', 'ligero', 'ensalada'].includes(k))) score += 8;
+  }
+
+  // Hamburguesa/Hambre: premia lo contundente.
+  if (input.mood === 'hambriento') {
+    if (dish.keywords.some((k) => ['carne', 'hamburguesa', 'pizza'].includes(k))) score += 6;
+  }
+
+  // Azar controlado (±6) para variedad sin perder relevancia.
+  score += (rng() - 0.5) * 12;
+
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+const MOOD_REASON: Record<MoodId, string> = {
+  cansado: 'Estás cansado, así que toca algo sin esfuerzo',
+  feliz: 'Estás de buen humor, algo rico para acompañar',
+  estresado: 'Estás estresado, algo que te quite el mal rollo',
+  hambriento: 'Tienes hambre de verdad, va contundente',
+  aventurero: 'Estás con ganas de probar algo nuevo',
+  ligero: 'Te apetece algo ligero y que no pese',
+  triste: 'Un día regular pide algo reconfortante',
+  celebracion: 'Hay algo que celebrar, toca darse un gusto',
+};
+
+/** Genera la razón legible del porqué se recomienda el plato. */
+export function buildReason(input: MatchInput, dish: Dish): string {
+  const mood = MOOD_REASON[input.mood];
+  const time = dish.minutes <= 15 ? ' y está listo en un momento' : dish.minutes >= 40 ? ' y merece la pena la espera' : '';
+  return `${mood}${time}`;
+}
+
+/** Lista de candidatos ordenados por puntuación (excluye los `exclude` y los incompatibles). */
+export function rankDishes(
+  dishes: Dish[],
+  input: MatchInput,
+  exclude: string[],
+  seed: number,
+): { dish: Dish; score: number }[] {
+  const rng = mulberry32(seed);
+  const ranked = dishes
+    .filter((d) => !exclude.includes(d.id))
+    .map((dish) => ({ dish, score: scoreDish(dish, input, rng) }))
+    .filter((r) => r.score >= 0)
+    .sort((a, b) => b.score - a.score);
+  return ranked;
+}
+
+/** Devuelve la mejor recomendación para el check-in, o null si no hay platos compatibles. */
+export function recommend(
+  dishes: Dish[],
+  input: MatchInput,
+  exclude: string[],
+  seed: number,
+): Recommendation | null {
+  const ranked = rankDishes(dishes, input, exclude, seed);
+  const top = ranked[0];
+  if (!top) return null;
+  return { dish: top.dish, score: top.score, reason: buildReason(input, top.dish) };
+}

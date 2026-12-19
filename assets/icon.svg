@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ADDE0"/><stop offset="1" stop-color="#6FC1C5"/></linearGradient></defs><rect width="512" height="512" rx="114" fill="url(#g)"/><g transform="translate(256 256) scale(0.86) translate(-256 -256)">
+  <g><g transform="translate(222 246) rotate(-15)"><rect x="-80" y="-100" width="160" height="200" rx="28" fill="#3C9DA3" /></g>
+  <path d="M150 190 L172 184" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/></g>
+  <g><path d="M98 277 C 90 380, 170 420, 255 420 C 330 420, 390 385, 416 331" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M118 165 C 140 120, 185 98, 228 94" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+  <g><path d="M189 142 L366 250 L189 358 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M202 170 L258 201" stroke="#3C9DA3" stroke-width="10" stroke-linecap="round"/></g>
+  <g><path d="M365 93 Q370.76 119.24 397 125 Q370.76 130.76 365 157 Q359.24 130.76 333 125 Q359.24 119.24 365 93 Z" fill="#FF7A66"/><path d="M100 356 Q103.96 374.04 122 378 Q103.96 381.96 100 400 Q96.04 381.96 78 378 Q96.04 374.04 100 356 Z" fill="#FFFFFF"/></g></g></svg>

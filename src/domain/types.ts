@@ -1,0 +1,88 @@
+/**
+ * Contratos de dominio compartidos por todo el proyecto.
+ * Cambiar algo aquí afecta a todos los módulos: no editar sin coordinación.
+ */
+
+export type MealType = 'desayuno' | 'comida' | 'merienda' | 'cena';
+
+export type MoodId =
+  | 'cansado'
+  | 'feliz'
+  | 'estresado'
+  | 'hambriento'
+  | 'aventurero'
+  | 'ligero'
+  | 'triste'
+  | 'celebracion';
+
+export type DietId = 'ninguna' | 'vegetariano' | 'vegano' | 'sin_gluten' | 'sin_lactosa';
+
+export type BudgetId = 'barato' | 'medio' | 'caro';
+
+export type DeliveryAppId = 'justeat' | 'ubereats' | 'glovo';
+
+export interface MealTypeMeta {
+  id: MealType;
+  label: string;
+  emoji: string;
+}
+
+export interface Mood {
+  id: MoodId;
+  label: string;
+  emoji: string;
+}
+
+export interface Diet {
+  id: DietId;
+  label: string;
+}
+
+export interface BudgetMeta {
+  id: BudgetId;
+  label: string;
+  /** "$", "$$" o "$$$". */
+  symbol: string;
+}
+
+export interface DeliveryApp {
+  id: DeliveryAppId;
+  name: string;
+  /** Color de marca para el monograma. */
+  color: string;
+}
+
+export interface Dish {
+  /** ID estable, p. ej. "pizza-margarita". */
+  id: string;
+  name: string;
+  emoji: string;
+  description: string;
+  /** Palabras para búsqueda y tags. */
+  keywords: string[];
+  mealTypes: MealType[];
+  moods: MoodId[];
+  vegetarian: boolean;
+  vegan: boolean;
+  glutenFree: boolean;
+  lactoseFree: boolean;
+  budget: BudgetId;
+  /** Minutos aproximados de entrega/preparación. */
+  minutes: number;
+}
+
+export interface Recommendation {
+  dish: Dish;
+  /** Por qué se recomienda, p. ej. "Estás cansado → algo reconfortante y rápido". */
+  reason: string;
+  /** Coincidencia 0-100. */
+  score: number;
+}
+
+/** Entrada del motor de recomendación (lo que el usuario marca en el check-in). */
+export interface MatchInput {
+  mealType: MealType;
+  mood: MoodId;
+  budget: BudgetId;
+  diets: DietId[];
+}

@@ -50,6 +50,10 @@
           "web": true
         }
       }
+    },
+    "owner": "arroyo46s-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }

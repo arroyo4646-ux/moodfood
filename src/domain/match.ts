@@ -103,6 +103,13 @@ export function rankDishes(
   return ranked;
 }
 
+/**
+ * Elige un plato de la lista ya ordenada con peso exponencial según su puntuación:
+ * el mejor candidato sale mucho más a menudo, pero los buenos alternativos también
+ * tienen opciones reales (así "Otra" no se queda siempre en el mismo plato).
+ */
+const PICK_TEMPERATURE = 9;
+
 /** Devuelve la mejor recomendación para el check-in, o null si no hay platos compatibles. */
 export function recommend(
   dishes: Dish[],
@@ -113,5 +120,20 @@ export function recommend(
   const ranked = rankDishes(dishes, input, exclude, seed);
   const top = ranked[0];
   if (!top) return null;
-  return { dish: top.dish, score: top.score, reason: buildReason(input, top.dish) };
+
+  // Segunda tirada de azar, independiente de la del scoring, para muestrear la terna.
+  const rng = mulberry32((seed ^ 0x5f3759df) >>> 0);
+  const weights = ranked.map((r) => Math.exp((r.score - top.score) / PICK_TEMPERATURE));
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  let ticket = rng() * total;
+  let chosen = ranked[ranked.length - 1];
+  for (let i = 0; i < ranked.length; i++) {
+    ticket -= weights[i];
+    if (ticket <= 0) {
+      chosen = ranked[i];
+      break;
+    }
+  }
+
+  return { dish: chosen.dish, score: chosen.score, reason: buildReason(input, chosen.dish) };
 }

@@ -11,15 +11,25 @@ export function getDish(id: string): Dish | undefined {
   return DISHES.find((d) => d.id === id);
 }
 
+const EMPTY: string[] = [];
+
 /**
  * Recomendación para un check-in dado. `reroll` cambia la semilla (variedad)
- * sin tocar los favoritos. Excluye los platos ya guardados.
+ * sin tocar los favoritos. Excluye los platos ya guardados y los `excludeIds`
+ * que indique la pantalla (p. ej. el plato que se está mostrando, para que
+ * "Otra" no repita).
  */
-export function useRecommendation(input: MatchInput): { recommendation: Recommendation | null; reroll: () => void } {
+export function useRecommendation(
+  input: MatchInput,
+  excludeIds: string[] = EMPTY,
+): { recommendation: Recommendation | null; reroll: () => void } {
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const saved = useFavoritesStore((s) => s.saved);
 
-  const recommendation = useMemo(() => recommend(DISHES, input, saved, seed), [input, saved, seed]);
+  const recommendation = useMemo(
+    () => recommend(DISHES, input, [...saved, ...excludeIds], seed),
+    [input, saved, excludeIds, seed],
+  );
   const reroll = useCallback(() => setSeed(Math.floor(Math.random() * 1e9)), []);
 
   return { recommendation, reroll };

@@ -40,6 +40,31 @@ describe('domain/match', () => {
     expect(a).toBeGreaterThan(b);
   });
 
+  it('varía de plato entre semillas distintas (no se queda siempre en el mismo)', () => {
+    // Regresión: con dieta vegetariana y ciertos check-ins siempre salía "Pizza margarita".
+    const veggie: MatchInput = { mealType: 'comida', mood: 'hambriento', budget: 'medio', diets: ['vegetariano'] };
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = recommend(DISHES, veggie, [], seed);
+      if (r) seen.add(r.dish.id);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    // Y todas las alternativas respetan la dieta y el tipo de comida.
+    for (const seed of [3, 17, 42, 99]) {
+      const r = recommend(DISHES, veggie, [], seed)!;
+      expect(r.dish.vegetarian).toBe(true);
+      expect(r.dish.mealTypes).toContain('comida');
+    }
+  });
+
+  it('con el plato actual excluido ("Otra") devuelve uno distinto si hay alternativas', () => {
+    const r1 = recommend(DISHES, input, [], 5)!;
+    for (let seed = 1; seed <= 30; seed++) {
+      const r2 = recommend(DISHES, input, [r1.dish.id], seed)!;
+      expect(r2.dish.id).not.toBe(r1.dish.id);
+    }
+  });
+
   it('devuelve null si no hay platos compatibles', () => {
     const r = recommend(DISHES, { ...input, mealType: 'cena', diets: ['vegano', 'sin_gluten', 'sin_lactosa'] }, [], 1);
     // Con tantas restricciones puede que no quede ninguno: si queda, debe cumplirlas todas.

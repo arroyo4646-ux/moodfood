@@ -18,6 +18,8 @@ import { haptic } from '@/features/home/haptics';
 import { ResultCard } from '@/features/home/ResultCard';
 import { useHomeStyles } from '@/features/home/useStyles';
 
+const EMPTY_EXCLUDE: string[] = [];
+
 export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useHomeStyles();
@@ -37,7 +39,9 @@ export default function HomeScreen() {
   const toggleFavorite = useFavoritesStore((s) => s.toggle);
 
   const input = useMemo<MatchInput>(() => ({ mealType, mood, budget, diets }), [mealType, mood, budget, diets]);
-  const { recommendation, reroll } = useRecommendation(input);
+  // "Otra" nunca repite el plato que se está mostrando: se excluye de la recomendación.
+  const excludeIds = useMemo(() => (shown ? [shown.dish.id] : EMPTY_EXCLUDE), [shown]);
+  const { recommendation, reroll } = useRecommendation(input, excludeIds);
   const [pendingReroll, setPendingReroll] = useState(false);
 
   const handleSurprise = useCallback(() => {
@@ -56,9 +60,14 @@ export default function HomeScreen() {
   // Al hacer "Otra", adopta la recomendación recién calculada. Se hace durante el
   // render (patrón recomendado por React) y solo cuando se pidió un reroll: guardar
   // también recalcula la recomendación (excluye lo guardado) y NO debe cambiar la tarjeta.
-  if (pendingReroll && recommendation && recommendation !== shown) {
-    setPendingReroll(false);
-    setShown(recommendation);
+  if (pendingReroll) {
+    if (!recommendation) {
+      // No quedan alternativas compatibles: se queda el plato actual.
+      setPendingReroll(false);
+    } else if (recommendation !== shown) {
+      setPendingReroll(false);
+      setShown(recommendation);
+    }
   }
 
   const handleBack = useCallback(() => {

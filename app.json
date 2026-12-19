@@ -49,6 +49,9 @@
         "asyncRoutes": {
           "web": true
         }
+      },
+      "eas": {
+        "projectId": "8367e346-a3db-41db-a0b5-eb76a8dd0424"
       }
     },
     "owner": "arroyo46s-team",

@@ -41,6 +41,7 @@
       ]
     ],
     "experiments": {
+      "baseUrl": "/moodfood",
       "typedRoutes": true,
       "reactCompiler": true
     },

@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/Text';
 import { useRecommendation } from '@/data/hooks';
 import type { BudgetId, DeliveryAppId, MatchInput, MealType, MoodId, Recommendation } from '@/domain/types';
 import { openDeliverySearch } from '@/features/links/openDelivery';
+import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { spacing, useTheme } from '@/theme';
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useHomeStyles();
   const insets = useSafeAreaInsets();
+  const bottomClearance = useTabBarClearance();
 
   const [phase, setPhase] = useState<'checkin' | 'result'>('checkin');
   const [mealType, setMealType] = useState<MealType>('comida');
@@ -114,7 +116,10 @@ export default function HomeScreen() {
         />
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.lg }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingTop: insets.top + spacing.lg, paddingBottom: bottomClearance },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <Pressable

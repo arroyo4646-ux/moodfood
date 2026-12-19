@@ -9,6 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { getDish } from '@/data/hooks';
 import type { Dish } from '@/domain/types';
+import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { makeStyles, radius, SCREEN_PADDING, useTheme } from '@/theme';
 
@@ -20,6 +21,7 @@ export function ListScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const bottomClearance = useTabBarClearance();
   const saved = useFavoritesStore((s) => s.saved);
   const remove = useFavoritesStore((s) => s.remove);
 
@@ -59,7 +61,7 @@ export function ListScreen() {
         <EmptyState />
       ) : (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomClearance }]}
           showsVerticalScrollIndicator={false}
           testID="list-grid"
         >
@@ -91,8 +93,9 @@ export function ListScreen() {
 function EmptyState() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const bottomClearance = useTabBarClearance();
   return (
-    <View style={styles.empty} testID="list-empty">
+    <View style={[styles.empty, { paddingBottom: bottomClearance }]} testID="list-empty">
       <View style={styles.emptyIcon}>
         <Icon name="heart" size={44} color={colors.primary} strokeWidth={2} />
       </View>
@@ -130,7 +133,7 @@ const useStyles = makeStyles((c) =>
       paddingVertical: 8,
     },
     countText: { fontWeight: '700' },
-    content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: 130 },
+    content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: 24 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
     empty: {
       flex: 1,
@@ -138,7 +141,6 @@ const useStyles = makeStyles((c) =>
       justifyContent: 'center',
       gap: 12,
       paddingHorizontal: 32,
-      paddingBottom: 80,
     },
     emptyIcon: {
       width: 96,

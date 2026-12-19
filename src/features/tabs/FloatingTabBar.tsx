@@ -4,6 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import {
+  TAB_BAR_BOTTOM_GAP,
+  TAB_BAR_HEIGHT,
+  TAB_BAR_MIN_BOTTOM,
+} from '@/features/tabs/tabBarInset';
 import { makeStyles, shadows, useTheme } from '@/theme';
 
 export const TAB_ITEMS: Record<string, { label: string; icon: IconName }> = {
@@ -19,7 +24,11 @@ export function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarPr
   const styles = useStyles();
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 4 }]} testID="floating-tab-bar">
+    <View
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: Math.max(insets.bottom, TAB_BAR_MIN_BOTTOM) + TAB_BAR_BOTTOM_GAP }]}
+      testID="floating-tab-bar"
+    >
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const meta = TAB_ITEMS[route.name];
@@ -58,8 +67,8 @@ const useStyles = makeStyles((c) =>
   StyleSheet.create({
     wrap: { position: 'absolute', left: 24, right: 24 },
     bar: {
-      height: 72,
-      borderRadius: 36,
+      height: TAB_BAR_HEIGHT,
+      borderRadius: TAB_BAR_HEIGHT / 2,
       backgroundColor: c.card,
       borderWidth: 1.5,
       borderColor: c.line,

@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { BUDGETS, DELIVERY_APPS, DIETS } from '@/domain/catalogData';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useThemeStore, type Appearance } from '@/store/themeStore';
 import { makeStyles, radius, SCREEN_PADDING, shadows, useTheme } from '@/theme';
 
@@ -27,6 +28,7 @@ export function ProfileScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const bottomClearance = useTabBarClearance();
 
   const diets = usePreferencesStore((s) => s.diets);
   const budget = usePreferencesStore((s) => s.budget);
@@ -74,7 +76,10 @@ export function ProfileScreen() {
     <ScrollView
       testID="profile-scroll"
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + 12, paddingBottom: bottomClearance },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <Text variant="display" accessibilityRole="header">
@@ -239,7 +244,7 @@ function SettingRow({ icon, title, value, onPress, danger, last, testID }: Setti
 const useStyles = makeStyles((c) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: c.bg },
-    content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: 140, gap: 16 },
+    content: { paddingHorizontal: SCREEN_PADDING, paddingBottom: 24, gap: 16 },
     section: {
       backgroundColor: c.card,
       borderRadius: radius.lg,

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 import { BUDGETS, MEAL_TYPES, MOODS } from '@/domain/catalogData';
 import type { BudgetId, MealType, MoodId } from '@/domain/types';
+import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { spacing } from '@/theme';
 
 import { greetingNow } from './greeting';
@@ -26,9 +27,13 @@ export interface CheckInFormProps {
 export function CheckInForm({ mealType, mood, budget, onMealType, onMood, onBudget, onSubmit }: CheckInFormProps) {
   const styles = useHomeStyles();
   const insets = useSafeAreaInsets();
+  const bottomClearance = useTabBarClearance();
   return (
     <ScrollView
-      contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.lg }]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingTop: insets.top + spacing.lg, paddingBottom: bottomClearance },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.greetingRow}>

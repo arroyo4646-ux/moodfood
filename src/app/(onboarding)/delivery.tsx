@@ -1,18 +1,66 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
+import { Button } from '@/components/ui/Button';
+import { DELIVERY_APPS } from '@/domain/catalogData';
+import type { DeliveryApp } from '@/domain/types';
+import { DeliveryTile, ProgressBar, ScreenLayout, SelectionHint } from '@/features/onboarding';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
+/** Onboarding 2/3: apps de delivery. Al terminar abre el descubrimiento. */
 export default function DeliveryScreen() {
-  const { colors } = useTheme();
+  const router = useRouter();
+  const deliveryApps = usePreferencesStore((s) => s.deliveryApps);
+  const toggleDeliveryApp = usePreferencesStore((s) => s.toggleDeliveryApp);
+
+  const count = deliveryApps.length;
+
+  const rows: DeliveryApp[][] = [];
+  for (let i = 0; i < DELIVERY_APPS.length; i += 2) rows.push(DELIVERY_APPS.slice(i, i + 2));
+
+  const finish = () => {
+    usePreferencesStore.getState().completeOnboarding();
+    router.replace('/(tabs)/home');
+  };
+
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg }]}>
-      <Text variant="heading">Apps de delivery</Text>
-      <Text variant="body">En construcción.</Text>
-    </View>
+    <ScreenLayout
+      top={<ProgressBar step={2} total={2} />}
+      title="¿Dónde sueles pedir?"
+      subtitle="Añadiremos atajos para pedir en tus apps favoritas."
+      footer={
+        <>
+          <SelectionHint
+            testID="selection-hint"
+            strong={count === 0 ? 'Sin apps' : `${count} ${count === 1 ? 'app' : 'apps'}`}
+            rest="Podrás cambiarlas en tu perfil"
+          />
+          <Button label="Empezar a descubrir" testID="continue-button" onPress={finish} />
+        </>
+      }
+    >
+      <View style={styles.grid} testID="delivery-grid">
+        {rows.map((row, ri) => (
+          <View key={row[0].id} style={styles.row}>
+            {row.map((a, i) => (
+              <DeliveryTile
+                key={a.id}
+                app={a}
+                index={ri * 2 + i}
+                active={deliveryApps.includes(a.id)}
+                onPress={toggleDeliveryApp}
+              />
+            ))}
+            {row.length === 1 ? <View style={styles.filler} /> : null}
+          </View>
+        ))}
+      </View>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  grid: { gap: 14 },
+  row: { flexDirection: 'row', gap: 16 },
+  filler: { flex: 1 },
 });

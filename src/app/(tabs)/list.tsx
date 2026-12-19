@@ -1,18 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { ListScreen } from '@/features/list/ListScreen';
 
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
-
-export default function ListScreen() {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg }]}>
-      <Text variant="display">Mi lista</Text>
-      <Text variant="body">En construcción.</Text>
-    </View>
-  );
+export default function ListTab() {
+  return <ListScreen />;
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-});

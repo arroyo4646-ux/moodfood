@@ -1,18 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { ProfileScreen } from '@/features/profile/ProfileScreen';
 
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
-
-export default function ProfileScreen() {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg }]}>
-      <Text variant="display">Perfil</Text>
-      <Text variant="body">En construcción.</Text>
-    </View>
-  );
+export default function ProfileTab() {
+  return <ProfileScreen />;
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-});

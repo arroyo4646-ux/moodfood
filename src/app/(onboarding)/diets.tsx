@@ -1,18 +1,68 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
+import { Button } from '@/components/ui/Button';
+import { DIETS } from '@/domain/catalogData';
+import type { Diet } from '@/domain/types';
+import { DietCard, ProgressBar, ScreenLayout, SelectionHint } from '@/features/onboarding';
+import { usePreferencesStore } from '@/store/preferencesStore';
 
+/** Onboarding 1/3: restricciones alimentarias. */
 export default function DietsScreen() {
-  const { colors } = useTheme();
+  const router = useRouter();
+  const diets = usePreferencesStore((s) => s.diets);
+  const toggleDiet = usePreferencesStore((s) => s.toggleDiet);
+
+  const restrictive = diets.filter((d) => d !== 'ninguna');
+  const count = restrictive.length;
+
+  const rows: Diet[][] = [];
+  for (let i = 0; i < DIETS.length; i += 2) rows.push(DIETS.slice(i, i + 2));
+
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg }]}>
-      <Text variant="heading">Dietas</Text>
-      <Text variant="body">En construcción.</Text>
-    </View>
+    <ScreenLayout
+      top={<ProgressBar step={1} total={2} />}
+      title="¿Alguna restricción?"
+      subtitle="Cuéntanos qué comes (o no) para filtrar tus recomendaciones."
+      footer={
+        <>
+          <SelectionHint
+            testID="selection-hint"
+            strong={
+              count === 0 ? 'Sin restricciones' : `${count} ${count === 1 ? 'restricción' : 'restricciones'}`
+            }
+            rest={count === 0 ? 'Verás de todo' : 'Podrás cambiarlas en tu perfil'}
+          />
+          <Button
+            label="Continuar"
+            testID="continue-button"
+            onPress={() => router.push('/(onboarding)/delivery')}
+          />
+        </>
+      }
+    >
+      <View style={styles.grid} testID="diet-grid">
+        {rows.map((row, ri) => (
+          <View key={row[0].id} style={styles.row}>
+            {row.map((d, i) => (
+              <DietCard
+                key={d.id}
+                diet={d}
+                index={ri * 2 + i}
+                active={diets.includes(d.id)}
+                onPress={toggleDiet}
+              />
+            ))}
+            {row.length === 1 ? <View style={styles.filler} /> : null}
+          </View>
+        ))}
+      </View>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  grid: { gap: 14 },
+  row: { flexDirection: 'row', gap: 16 },
+  filler: { flex: 1 },
 });

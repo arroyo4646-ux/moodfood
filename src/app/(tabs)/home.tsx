@@ -1,18 +1,158 @@
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useTheme } from '@/theme';
+import { useRecommendation } from '@/data/hooks';
+import type { BudgetId, DeliveryAppId, MatchInput, MealType, MoodId, Recommendation } from '@/domain/types';
+import { openDeliverySearch } from '@/features/links/openDelivery';
+import { useFavoritesStore } from '@/store/favoritesStore';
+import { usePreferencesStore } from '@/store/preferencesStore';
+import { spacing, useTheme } from '@/theme';
+
+import { CheckInForm } from '@/features/home/CheckInForm';
+import { DeliverySheet } from '@/features/home/DeliverySheet';
+import { haptic } from '@/features/home/haptics';
+import { ResultCard } from '@/features/home/ResultCard';
+import { useHomeStyles } from '@/features/home/useStyles';
 
 export default function HomeScreen() {
   const { colors } = useTheme();
+  const styles = useHomeStyles();
+  const insets = useSafeAreaInsets();
+
+  const [phase, setPhase] = useState<'checkin' | 'result'>('checkin');
+  const [mealType, setMealType] = useState<MealType>('comida');
+  const [mood, setMood] = useState<MoodId>('feliz');
+  const [budget, setBudget] = useState<BudgetId>(() => usePreferencesStore.getState().budget);
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [shown, setShown] = useState<Recommendation | null>(null);
+
+  const diets = usePreferencesStore((s) => s.diets);
+  const deliveryApps = usePreferencesStore((s) => s.deliveryApps);
+  const saved = useFavoritesStore((s) => s.saved);
+  const toggleFavorite = useFavoritesStore((s) => s.toggle);
+
+  const input = useMemo<MatchInput>(() => ({ mealType, mood, budget, diets }), [mealType, mood, budget, diets]);
+  const { recommendation, reroll } = useRecommendation(input);
+  const [pendingReroll, setPendingReroll] = useState(false);
+
+  const handleSurprise = useCallback(() => {
+    if (!recommendation) return;
+    haptic('success');
+    setShown(recommendation);
+    setPhase('result');
+  }, [recommendation]);
+
+  const handleReroll = useCallback(() => {
+    haptic('light');
+    setPendingReroll(true);
+    reroll();
+  }, [reroll]);
+
+  // Al hacer "Otra", adopta la recomendación recién calculada. Se hace durante el
+  // render (patrón recomendado por React) y solo cuando se pidió un reroll: guardar
+  // también recalcula la recomendación (excluye lo guardado) y NO debe cambiar la tarjeta.
+  if (pendingReroll && recommendation && recommendation !== shown) {
+    setPendingReroll(false);
+    setShown(recommendation);
+  }
+
+  const handleBack = useCallback(() => {
+    haptic('light');
+    setPhase('checkin');
+  }, []);
+
+  const handleOrder = useCallback(() => {
+    haptic('light');
+    setSheetVisible(true);
+  }, []);
+
+  const handleSelectApp = useCallback(
+    (app: DeliveryAppId) => {
+      haptic('light');
+      if (shown) void openDeliverySearch(app, shown.dish.name);
+    },
+    [shown],
+  );
+
+  const closeSheet = useCallback(() => setSheetVisible(false), []);
+
+  const handleToggleSave = useCallback(() => {
+    if (!shown) return;
+    haptic('medium');
+    toggleFavorite(shown.dish.id);
+  }, [shown, toggleFavorite]);
+
+  const handleMealType = useCallback((m: MealType) => {
+    haptic('selection');
+    setMealType(m);
+  }, []);
+  const handleMood = useCallback((m: MoodId) => {
+    haptic('selection');
+    setMood(m);
+  }, []);
+  const handleBudget = useCallback((b: BudgetId) => {
+    haptic('selection');
+    setBudget(b);
+  }, []);
+
+  const isSaved = shown ? saved.includes(shown.dish.id) : false;
+
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.bg }]}>
-      <Text variant="display">Descubrir</Text>
-      <Text variant="body">En construcción.</Text>
+    <View style={styles.screen}>
+      {phase === 'checkin' ? (
+        <CheckInForm
+          mealType={mealType}
+          mood={mood}
+          budget={budget}
+          onMealType={handleMealType}
+          onMood={handleMood}
+          onBudget={handleBudget}
+          onSubmit={handleSurprise}
+        />
+      ) : (
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + spacing.lg }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cambiar selección"
+            onPress={handleBack}
+            style={styles.backBtn}
+          >
+            <Icon name="back" size={20} color={colors.ink600} strokeWidth={2.4} />
+            <Text variant="caption" color={colors.ink600}>
+              Cambiar
+            </Text>
+          </Pressable>
+
+          {shown ? (
+            <ResultCard
+              recommendation={shown}
+              saved={isSaved}
+              onOrder={handleOrder}
+              onReroll={handleReroll}
+              onToggleSave={handleToggleSave}
+            />
+          ) : (
+            <View style={styles.emptyResult}>
+              <Text variant="heading">Sin resultados</Text>
+              <Text variant="body">No hay nada que encaje con tu selección. Prueba con otro ánimo o presupuesto.</Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
+
+      <DeliverySheet
+        visible={sheetVisible}
+        dishName={shown?.dish.name ?? ''}
+        apps={deliveryApps}
+        onSelectApp={handleSelectApp}
+        onClose={closeSheet}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-});

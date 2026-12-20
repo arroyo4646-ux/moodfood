@@ -40,7 +40,8 @@ export type IconName =
   | 'smile'
   | 'wind'
   | 'compass'
-  | 'cloudRain';
+  | 'cloudRain'
+  | 'pin';
 
 /** Iconos de trazo 24x24. */
 const glyphs: Record<IconName, (c: string) => React.ReactNode> = {
@@ -175,6 +176,12 @@ const glyphs: Record<IconName, (c: string) => React.ReactNode> = {
     <>
       <Path d="M7 16a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.5a3.5 3.5 0 0 1 1.5 6.8" stroke={c} />
       <Path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2" stroke={c} />
+    </>
+  ),
+  pin: (c) => (
+    <>
+      <Path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z" stroke={c} />
+      <Circle cx="12" cy="10" r="2.5" stroke={c} />
     </>
   ),
 };

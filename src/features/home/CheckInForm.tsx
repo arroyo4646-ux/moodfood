@@ -7,9 +7,11 @@ import { Text } from '@/components/ui/Text';
 import { BUDGETS, MEAL_TYPES, MOODS } from '@/domain/catalogData';
 import type { BudgetId, MealType, MoodId } from '@/domain/types';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
+import type { LocationStatus } from '@/store/locationStore';
 import { spacing } from '@/theme';
 
 import { greetingNow } from './greeting';
+import { LocationBar } from './LocationBar';
 import { MoodTile } from './MoodTile';
 import { SelectChip } from './SelectChip';
 import { useHomeStyles } from './useStyles';
@@ -40,10 +42,24 @@ export interface CheckInFormProps {
   onMood: (m: MoodId) => void;
   onBudget: (b: BudgetId) => void;
   onSubmit: () => void;
+  location: {
+    status: LocationStatus;
+    label: string | null;
+    onRequest: () => void;
+  };
 }
 
 /** Estado inicial: saludo + selectores de comida, ánimo y presupuesto. */
-export function CheckInForm({ mealType, mood, budget, onMealType, onMood, onBudget, onSubmit }: CheckInFormProps) {
+export function CheckInForm({
+  mealType,
+  mood,
+  budget,
+  onMealType,
+  onMood,
+  onBudget,
+  onSubmit,
+  location,
+}: CheckInFormProps) {
   const styles = useHomeStyles();
   const insets = useSafeAreaInsets();
   const bottomClearance = useTabBarClearance();
@@ -61,6 +77,7 @@ export function CheckInForm({ mealType, mood, budget, onMealType, onMood, onBudg
         </Text>
         <Text variant="heading">{greetingNow()}</Text>
         <Text variant="display">¿Qué te apetece?</Text>
+        <LocationBar status={location.status} label={location.label} onRequest={location.onRequest} />
       </View>
 
       <View style={styles.section}>

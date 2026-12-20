@@ -55,6 +55,11 @@ jest.mock('expo-linear-gradient', () => {
   return { LinearGradient: (props: object) => React.createElement(View, props) };
 });
 
+jest.mock('@/features/glovo/client', () => ({
+  fetchCatalogAvailability: jest.fn().mockResolvedValue(new Map()),
+  reverseGeocode: jest.fn().mockResolvedValue(null),
+}));
+
 /** Busca el nombre del plato que muestra la tarjeta de resultado. */
 function shownDishName(): string | undefined {
   const card = screen.getByTestId('result-card');

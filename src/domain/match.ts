@@ -36,7 +36,12 @@ function budgetPenalty(dish: Dish, budget: MatchInput['budget']): number {
 }
 
 /** Puntuación 0-100 de un plato frente al check-in del usuario. */
-export function scoreDish(dish: Dish, input: MatchInput, rng: () => number): number {
+export function scoreDish(
+  dish: Dish,
+  input: MatchInput,
+  rng: () => number,
+  penalizedRestaurantIds?: ReadonlySet<string>,
+): number {
   if (!dietCompatible(dish, input.diets)) return -1;
   if (!dish.mealTypes.includes(input.mealType)) return -1;
 
@@ -62,6 +67,9 @@ export function scoreDish(dish: Dish, input: MatchInput, rng: () => number): num
   if (input.mood === 'hambriento') {
     if (dish.keywords.some((k) => ['carne', 'hamburguesa', 'pizza'].includes(k))) score += 6;
   }
+
+  // Diversidad: penaliza restaurantes vistos hace poco para que "Otra" explore.
+  if (penalizedRestaurantIds?.has(dish.restaurantId)) score -= 20;
 
   // Azar controlado (±6) para variedad sin perder relevancia.
   score += (rng() - 0.5) * 12;
@@ -96,11 +104,12 @@ export function rankDishes(
   input: MatchInput,
   exclude: string[],
   seed: number,
+  penalizedRestaurantIds?: ReadonlySet<string>,
 ): { dish: Dish; score: number }[] {
   const rng = mulberry32(seed);
   const ranked = dishes
     .filter((d) => !exclude.includes(d.id))
-    .map((dish) => ({ dish, score: scoreDish(dish, input, rng) }))
+    .map((dish) => ({ dish, score: scoreDish(dish, input, rng, penalizedRestaurantIds) }))
     .filter((r) => r.score >= 0)
     .sort((a, b) => b.score - a.score);
   return ranked;
@@ -119,8 +128,9 @@ export function recommend(
   input: MatchInput,
   exclude: string[],
   seed: number,
+  penalizedRestaurantIds?: ReadonlySet<string>,
 ): Recommendation | null {
-  const ranked = rankDishes(dishes, input, exclude, seed);
+  const ranked = rankDishes(dishes, input, exclude, seed, penalizedRestaurantIds);
   const top = ranked[0];
   if (!top) return null;
 

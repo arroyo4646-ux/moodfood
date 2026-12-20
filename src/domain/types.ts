@@ -58,6 +58,9 @@ export interface Restaurant {
   /** Slug de la tienda en Glovo. */
   slug: string;
   address: string;
+  /** Coordenadas reales de la tienda para calcular distancia al usuario. */
+  latitude: number;
+  longitude: number;
   /** Deep link a la tienda de Glovo para pedir en ese restaurante. */
   url: string;
 }

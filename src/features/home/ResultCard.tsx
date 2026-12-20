@@ -13,6 +13,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { getRestaurant } from '@/data/hooks';
 import { BUDGETS, formatPrice } from '@/domain/catalogData';
+import { formatDistance } from '@/domain/geo';
 import type { Recommendation } from '@/domain/types';
 import { useTheme } from '@/theme';
 
@@ -24,6 +25,8 @@ export interface ResultCardProps {
   recommendation: Recommendation;
   /** true si el plato ya está guardado (corazón relleno). */
   saved: boolean;
+  /** Distancia en km desde el usuario (null = sin ubicación). */
+  distanceKm?: number | null;
   onOrder: () => void;
   onReroll: () => void;
   onToggleSave: () => void;
@@ -80,7 +83,7 @@ function SecondaryButton({
 }
 
 /** Tarjeta de resultado: foto real del plato, restaurante concreto, precio y CTA a Glovo. */
-export function ResultCard({ recommendation, saved, onOrder, onReroll, onToggleSave }: ResultCardProps) {
+export function ResultCard({ recommendation, saved, distanceKm, onOrder, onReroll, onToggleSave }: ResultCardProps) {
   const styles = useHomeStyles();
   const reduce = useReducedMotion();
   const enter = useSharedValue(0);
@@ -146,6 +149,7 @@ export function ResultCard({ recommendation, saved, onOrder, onReroll, onToggleS
 
           <View style={styles.infoChips}>
             <InfoChip icon="wallet" label={budgetMeta ? budgetMeta.label : dish.budget} />
+            {distanceKm != null ? <InfoChip icon="pin" label={`A ${formatDistance(distanceKm)}`} /> : null}
             {dietTags.map((tag) => (
               <View key={tag} style={styles.tagChip} accessible accessibilityLabel={tag}>
                 <Text variant="caption">{tag}</Text>

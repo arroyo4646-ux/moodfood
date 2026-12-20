@@ -85,6 +85,18 @@ describe('domain/match', () => {
     expect(buildReason({ ...input, mood: 'cansado' }, light)).not.toMatch(/te reconfortará/);
   });
 
+  it('penaliza restaurantes vistos hace poco para variar entre "Otra"', () => {
+    const ranked = rankDishes(DISHES, input, [], 7);
+    const first = ranked[0].dish;
+    const penalized = new Set([first.restaurantId]);
+    const alternatives = rankDishes(DISHES, input, [], 7, penalized).filter(
+      (r) => r.dish.restaurantId !== first.restaurantId,
+    );
+    if (alternatives.length) {
+      expect(rankDishes(DISHES, input, [], 7, penalized)[0].dish.restaurantId).not.toBe(first.restaurantId);
+    }
+  });
+
   it('devuelve null si no hay platos compatibles', () => {
     const r = recommend(DISHES, { ...input, mealType: 'cena', diets: ['vegano', 'sin_gluten', 'sin_lactosa'] }, [], 1);
     // Con tantas restricciones puede que no quede ninguno: si queda, debe cumplirlas todas.

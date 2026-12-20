@@ -1,11 +1,14 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { useRecommendation } from '@/data/hooks';
+import { getRestaurant, useRecommendation } from '@/data/hooks';
+import { distanceToStore } from '@/domain/geo';
 import type { BudgetId, DeliveryAppId, MatchInput, MealType, MoodId, Recommendation } from '@/domain/types';
+import { fetchCatalogAvailability, type StoreAvailability } from '@/features/glovo/client';
+import { currentCoords, useCurrentLocation } from '@/features/location/useLocation';
 import { openRestaurantOnGlovo } from '@/features/links/openDelivery';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useFavoritesStore } from '@/store/favoritesStore';
@@ -19,6 +22,7 @@ import { ResultCard } from '@/features/home/ResultCard';
 import { useHomeStyles } from '@/features/home/useStyles';
 
 const EMPTY_EXCLUDE: string[] = [];
+const RECENT_WINDOW = 4;
 
 export default function HomeScreen() {
   const { colors } = useTheme();
@@ -32,16 +36,36 @@ export default function HomeScreen() {
   const [budget, setBudget] = useState<BudgetId>(() => usePreferencesStore.getState().budget);
   const [sheetVisible, setSheetVisible] = useState(false);
   const [shown, setShown] = useState<Recommendation | null>(null);
+  const [recentRestaurants, setRecentRestaurants] = useState<string[]>([]);
+  const [availability, setAvailability] = useState<Map<string, StoreAvailability | null> | null>(null);
+
+  const location = useCurrentLocation();
+  const locationCoords = currentCoords(location);
 
   const diets = usePreferencesStore((s) => s.diets);
   const deliveryApps = usePreferencesStore((s) => s.deliveryApps);
   const saved = useFavoritesStore((s) => s.saved);
   const toggleFavorite = useFavoritesStore((s) => s.toggle);
 
+  // Refresca el estado abierto/reparte de las tiendas (cacheado 5 min) una vez por montaje.
+  useEffect(() => {
+    let alive = true;
+    void fetchCatalogAvailability().then((m) => {
+      if (alive) setAvailability(m);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const input = useMemo<MatchInput>(() => ({ mealType, mood, budget, diets }), [mealType, mood, budget, diets]);
   // "Otra" nunca repite el plato que se está mostrando: se excluye de la recomendación.
   const excludeIds = useMemo(() => (shown ? [shown.dish.id] : EMPTY_EXCLUDE), [shown]);
-  const { recommendation, reroll } = useRecommendation(input, excludeIds);
+  const { recommendation, reroll } = useRecommendation(input, excludeIds, {
+    location: locationCoords,
+    availability,
+    recentRestaurantIds: recentRestaurants,
+  });
   const [pendingReroll, setPendingReroll] = useState(false);
 
   const handleSurprise = useCallback(() => {
@@ -53,9 +77,16 @@ export default function HomeScreen() {
 
   const handleReroll = useCallback(() => {
     haptic('light');
+    if (shown) {
+      // Evita que la siguiente recomendación caiga otra vez en el mismo restaurante.
+      setRecentRestaurants((prev) => {
+        const next = [...prev.filter((r) => r !== shown.dish.restaurantId), shown.dish.restaurantId];
+        return next.slice(-RECENT_WINDOW);
+      });
+    }
     setPendingReroll(true);
     reroll();
-  }, [reroll]);
+  }, [reroll, shown]);
 
   // Al hacer "Otra", adopta la recomendación recién calculada. Se hace durante el
   // render (patrón recomendado por React) y solo cuando se pidió un reroll: guardar
@@ -111,6 +142,12 @@ export default function HomeScreen() {
 
   const isSaved = shown ? saved.includes(shown.dish.id) : false;
 
+  const shownDistance = useMemo(() => {
+    if (!shown || !locationCoords) return null;
+    const r = getRestaurant(shown.dish.restaurantId);
+    return r ? distanceToStore(locationCoords, r) : null;
+  }, [shown, locationCoords]);
+
   return (
     <View style={styles.screen}>
       {phase === 'checkin' ? (
@@ -122,6 +159,7 @@ export default function HomeScreen() {
           onMood={handleMood}
           onBudget={handleBudget}
           onSubmit={handleSurprise}
+          location={{ status: location.status, label: location.label, onRequest: location.resolve }}
         />
       ) : (
         <ScrollView
@@ -147,6 +185,7 @@ export default function HomeScreen() {
             <ResultCard
               recommendation={shown}
               saved={isSaved}
+              distanceKm={shownDistance}
               onOrder={handleOrder}
               onReroll={handleReroll}
               onToggleSave={handleToggleSave}

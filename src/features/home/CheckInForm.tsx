@@ -1,14 +1,17 @@
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import type { IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { CATALOG_RADIUS_KM } from '@/config/api';
 import { BUDGETS, MEAL_TYPES, MOODS } from '@/domain/catalogData';
+import { formatDistance } from '@/domain/geo';
 import type { BudgetId, MealType, MoodId } from '@/domain/types';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
+import type { CatalogStatus } from '@/store/catalogStore';
 import type { LocationStatus } from '@/store/locationStore';
-import { spacing } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 import { greetingNow } from './greeting';
 import { LocationBar } from './LocationBar';
@@ -34,6 +37,16 @@ export const MOOD_ICONS: Record<MoodId, IconName> = {
   celebracion: 'sparkle',
 };
 
+export interface CheckInCatalogInfo {
+  status: CatalogStatus;
+  storeCount: number;
+  openCount: number;
+  closedCount: number;
+  nearestKm: number | null;
+  error: string | null;
+  onRetry: () => void;
+}
+
 export interface CheckInFormProps {
   mealType: MealType;
   mood: MoodId;
@@ -47,6 +60,54 @@ export interface CheckInFormProps {
     label: string | null;
     onRequest: () => void;
   };
+  catalog?: CheckInCatalogInfo;
+}
+
+/** Aviso bajo la ubicación: cuántos locales reales de Glovo hay cerca y su estado. */
+function CatalogNote({ catalog }: { catalog: CheckInCatalogInfo }) {
+  const styles = useHomeStyles();
+  const { colors } = useTheme();
+
+  let message: string;
+  let canRetry = false;
+  if (catalog.status === 'loading' || catalog.status === 'idle') {
+    message = 'Buscando locales de Glovo cerca de ti…';
+  } else if (catalog.status === 'error') {
+    message = catalog.error ?? 'No se pudo cargar el catálogo cercano.';
+    canRetry = true;
+  } else if (catalog.storeCount === 0) {
+    message =
+      catalog.nearestKm != null
+        ? `No hay tiendas de Glovo a menos de ${CATALOG_RADIUS_KM} km. La más cercana está a ${formatDistance(catalog.nearestKm)}.`
+        : `No hay tiendas de Glovo a menos de ${CATALOG_RADIUS_KM} km de tu ubicación.`;
+  } else if (catalog.openCount === 0 && catalog.closedCount === catalog.storeCount) {
+    message = 'Ahora mismo no hay locales abiertos cerca. Te mostramos su carta por si quieres verla.';
+  } else if (catalog.openCount === 0) {
+    message = `${catalog.storeCount} ${catalog.storeCount === 1 ? 'local' : 'locales'} de Glovo a menos de ${CATALOG_RADIUS_KM} km. Consultando cuáles están abiertos ahora…`;
+  } else {
+    message = `${catalog.storeCount} ${catalog.storeCount === 1 ? 'local' : 'locales'} de Glovo a menos de ${CATALOG_RADIUS_KM} km · ${catalog.openCount} ${catalog.openCount === 1 ? 'abierto' : 'abiertos'} ahora.`;
+  }
+
+  return (
+    <View style={styles.catalogNote} testID="catalog-note">
+      <Text variant="caption" color={colors.ink900} style={styles.catalogNoteText}>
+        {message}
+      </Text>
+      {canRetry ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reintentar cargar el catálogo"
+          testID="catalog-retry"
+          onPress={catalog.onRetry}
+          style={styles.catalogRetry}
+        >
+          <Text variant="caption" color={colors.primaryDeep} style={{ fontWeight: '700' }}>
+            Reintentar
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
 }
 
 /** Estado inicial: saludo + selectores de comida, ánimo y presupuesto. */
@@ -59,6 +120,7 @@ export function CheckInForm({
   onBudget,
   onSubmit,
   location,
+  catalog,
 }: CheckInFormProps) {
   const styles = useHomeStyles();
   const insets = useSafeAreaInsets();
@@ -73,11 +135,12 @@ export function CheckInForm({
     >
       <View style={styles.greetingRow}>
         <Text variant="caption" color="#E84A1F" style={styles.eyebrow}>
-          Madrid · Glovo
+          Glovo · Cerca de ti
         </Text>
         <Text variant="heading">{greetingNow()}</Text>
         <Text variant="display">¿Qué te apetece?</Text>
         <LocationBar status={location.status} label={location.label} onRequest={location.onRequest} />
+        {catalog ? <CatalogNote catalog={catalog} /> : null}
       </View>
 
       <View style={styles.section}>

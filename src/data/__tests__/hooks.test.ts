@@ -1,8 +1,9 @@
+import { TEST_DISHES } from '@/test/fixtures';
 import type { Dish, Restaurant } from '@/domain/types';
 
 import { filterDishesByContext } from '../hooks';
 
-function dish(id: string, restaurantId: string): Dish {
+function makeDish(id: string, restaurantId: string): Dish {
   return {
     id,
     name: id,
@@ -20,55 +21,76 @@ function dish(id: string, restaurantId: string): Dish {
   };
 }
 
-function restaurant(id: string, slug: string, latitude: number, longitude: number): Restaurant {
+function restaurant(id: string, overrides: Partial<Restaurant> = {}): Restaurant {
   return {
     id,
     name: id,
-    slug,
+    slug: id,
     address: `${id}, Madrid`,
-    latitude,
-    longitude,
-    url: `https://glovoapp.com/es/es/madrid/stores/${slug}`,
+    latitude: 40.42,
+    longitude: -3.70,
+    url: `https://glovoapp.com/es/es/madrid/stores/${id}`,
+    open: true,
+    ...overrides,
   };
 }
 
-const restaurants = [
-  restaurant('cerca', 'cerca', 40.42, -3.70),
-  restaurant('lejos', 'lejos', 40.60, -3.70),
-];
-const dishes = [dish('a', 'cerca'), dish('b', 'lejos')];
+const user = { latitude: 40.4168, longitude: -3.7038 };
 
 describe('filterDishesByContext', () => {
-  it('sin contexto devuelve todo el catálogo', () => {
-    expect(filterDishesByContext(dishes, restaurants, {})).toEqual(dishes);
+  it('sin contexto devuelve los platos de tiendas disponibles', () => {
+    const stores = [restaurant('cerca'), restaurant('otra', { latitude: 40.43, longitude: -3.71 })];
+    const dishes = [makeDish('a', 'cerca'), makeDish('b', 'otra')];
+    expect(filterDishesByContext(dishes, stores, {})).toEqual(dishes);
   });
 
-  it('filtra por cercanía al usuario', () => {
-    const out = filterDishesByContext(dishes, restaurants, {
-      location: { latitude: 40.4168, longitude: -3.7038 },
-    });
+  it('filtra por cercanía al usuario (radio 5 km)', () => {
+    const stores = [restaurant('cerca'), restaurant('lejos', { latitude: 40.60, longitude: -3.70 })];
+    const dishes = [makeDish('a', 'cerca'), makeDish('b', 'lejos')];
+    const out = filterDishesByContext(dishes, stores, { location: user });
     expect(out.map((d) => d.id)).toEqual(['a']);
   });
 
-  it('excluye tiendas cerradas o sin reparto conocidas', () => {
-    const out = filterDishesByContext(dishes, restaurants, {
-      availability: new Map([['cerca', { open: false, deliveryNotAvailable: false }]]),
-    });
-    expect(out.map((d) => d.id)).toEqual(['b']);
+  it('sin tiendas dentro del radio devuelve vacío (nunca cae a tiendas lejanas)', () => {
+    const stores = [restaurant('lejos', { latitude: 40.60, longitude: -3.70 })];
+    const dishes = [makeDish('b', 'lejos')];
+    expect(filterDishesByContext(dishes, stores, { location: user })).toEqual([]);
   });
 
-  it('ignora tiendas con estado desconocido (null)', () => {
-    const out = filterDishesByContext(dishes, restaurants, {
-      availability: new Map([['cerca', null]]),
-    });
-    expect(out.map((d) => d.id)).toEqual(['a', 'b']);
+  it('excluye tiendas cerradas o sin reparto si hay alguna abierta cercana', () => {
+    const stores = [
+      restaurant('cerrada', { open: false }),
+      restaurant('sin-reparto', { deliveryNotAvailable: true }),
+      restaurant('abierta', { open: true }),
+    ];
+    const dishes = [makeDish('a', 'cerrada'), makeDish('b', 'sin-reparto'), makeDish('c', 'abierta')];
+    const out = filterDishesByContext(dishes, stores, { location: user });
+    expect(out.map((d) => d.id)).toEqual(['c']);
   });
 
-  it('si el filtro deja el catálogo vacío, hace fallback a todo', () => {
-    const out = filterDishesByContext(dishes, restaurants, {
-      location: { latitude: 40.4168, longitude: -3.7038 },
-      availability: new Map([['cerca', { open: false, deliveryNotAvailable: false }]]),
-    });
-    expect(out.map((d) => d.id)).toEqual(['a', 'b']);
+  it('si todas las tiendas cercanas están cerradas mantiene su carta (aviso en UI)', () => {
+    const stores = [restaurant('cerrada', { open: false })];
+    const dishes = [makeDish('a', 'cerrada')];
+    const out = filterDishesByContext(dishes, stores, { location: user });
+    expect(out.map((d) => d.id)).toEqual(['a']);
+  });
+
+  it('ignora tiendas con estado desconocido (open null)', () => {
+    const stores = [restaurant('cerca', { open: null })];
+    const dishes = [makeDish('a', 'cerca')];
+    const out = filterDishesByContext(dishes, stores, { location: user });
+    expect(out.map((d) => d.id)).toEqual(['a']);
+  });
+
+  it('devuelve vacío si no hay tiendas o todas están sin reparto', () => {
+    const dishes = [makeDish('a', 'x')];
+    expect(filterDishesByContext(dishes, [], {})).toEqual([]);
+    expect(
+      filterDishesByContext(dishes, [restaurant('x', { deliveryNotAvailable: true })], {}),
+    ).toEqual([]);
+  });
+
+  it('el catálogo de fixtures de test es coherente', () => {
+    expect(TEST_DISHES.length).toBeGreaterThan(5);
   });
 });

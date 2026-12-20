@@ -98,7 +98,7 @@ export function DeliverySheet({ visible, dish, apps, onSelectApp, onClose }: Del
 
           {dish ? (
             <View style={styles.sheetDishRow}>
-              <DishPhoto dishId={dish.id} style={styles.sheetDishThumb} testID="delivery-sheet-photo" />
+              <DishPhoto imageUrl={dish.imageUrl} style={styles.sheetDishThumb} testID="delivery-sheet-photo" />
               <View style={styles.sheetDishInfo}>
                 <Text variant="bodyStrong" numberOfLines={2}>
                   {dish.name}
@@ -113,7 +113,7 @@ export function DeliverySheet({ visible, dish, apps, onSelectApp, onClose }: Del
           {restaurant ? (
             <View style={styles.restaurantCard} testID="delivery-sheet-restaurant">
               <View style={styles.restaurantLogoBox}>
-                <RestaurantLogo restaurantId={restaurant.id} style={styles.restaurantLogo} />
+                <RestaurantLogo logoUrl={restaurant.logoUrl} style={styles.restaurantLogo} />
               </View>
               <View style={styles.restaurantText}>
                 <Text variant="bodyStrong" style={styles.restaurantName} numberOfLines={1}>

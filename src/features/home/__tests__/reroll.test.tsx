@@ -1,9 +1,11 @@
 /// <reference types="jest" />
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { DISHES } from '@/data/catalog';
+import { useCatalogStore } from '@/store/catalogStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
+import { useLocationStore } from '@/store/locationStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
+import { TEST_DISHES, TEST_RESTAURANTS } from '@/test/fixtures';
 
 import HomeScreen from '../../../app/(tabs)/home';
 
@@ -56,7 +58,6 @@ jest.mock('expo-linear-gradient', () => {
 });
 
 jest.mock('@/features/glovo/client', () => ({
-  fetchCatalogAvailability: jest.fn().mockResolvedValue(new Map()),
   reverseGeocode: jest.fn().mockResolvedValue(null),
 }));
 
@@ -74,12 +75,22 @@ function shownDishName(): string | undefined {
     }
   };
   walk(card);
-  return DISHES.find((d) => texts.includes(d.name))?.name;
+  return TEST_DISHES.find((d) => texts.includes(d.name))?.name;
 }
 
 beforeEach(() => {
   usePreferencesStore.getState().reset();
   useFavoritesStore.getState().clear();
+  useLocationStore.getState().reset();
+  useCatalogStore.setState({
+    status: 'ready',
+    error: null,
+    stores: TEST_RESTAURANTS,
+    dishes: TEST_DISHES,
+    nearestKm: 0.3,
+    version: 'test',
+    loadedFor: null,
+  });
 });
 
 describe('Home · "Sorpréndeme" y "Otra"', () => {

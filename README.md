@@ -3,21 +3,55 @@
 # Moodfood
 
 App iOS que resuelve el problema de no saber qué comer: según tu estado de ánimo, el momento del día y tu
-presupuesto, te recomienda un plato y te lleva directo a pedirlo en Just Eat, Uber Eats o Glovo (España).
+presupuesto, te recomienda un **plato real de Glovo que puedes pedir cerca de ti** (radio de 5 km) y te
+lleva directo a la tienda exacta en Glovo (España).
 
 ## Cómo funciona
 
-1. Al entrar, eliges tus preferencias: restricciones alimentarias y apps de delivery que usas.
+1. Al entrar, eliges tus preferencias: restricciones alimentarias y apps de delivery (solo Glovo).
 2. En "Descubrir" haces un check-in rápido: qué comida toca (desayuno/comida/merienda/cena), cómo te sientes y
    cuánto quieres gastar.
-3. Toca "Sorpréndeme": te da un plato con la razón de por qué encaja contigo.
-4. Pídelo en tu app de delivery con un toque, guárdalo en "Me apetece" o pide otra opción.
+3. La app usa tu ubicación para pedir al backend el catálogo real de tiendas y platos de Glovo a menos de 5 km.
+4. Toca "Sorpréndeme": te da un plato con la razón de por qué encaja contigo.
+5. Pídelo en Glovo con un toque, guárdalo en "Me apetece" o pide otra opción.
+
+Nunca se muestran tiendas lejanas como sustituto: si no hay ninguna tienda de Glovo en 5 km, se avisa con la
+distancia a la más cercana. Las tiendas sin reparto (`deliveryNotAvailable`) siempre se excluyen; si hay
+tiendas abiertas cerca solo se usan esas, y si todas están cerradas (p. ej. de noche) se mantiene su carta con
+un aviso visible de "Cerrado ahora".
+
+## Catálogo y backend (VM)
+
+El catálogo ya **no vive en este repo** (antes había cientos de MB de fotos y platos estáticos de Madrid).
+Ahora lo sirve un backend propio alojado en la VM (`t3-vm`), en `/home/dev/moodfood-api`:
+
+- **SQLite** `data/catalog.sqlite`: tiendas y platos reales de Glovo (Tres Cantos `TCC`, Torrejón de Ardoz
+  `HEN` y Madrid `MAD`), con nombre, descripción, precio y foto reales.
+- **Media** `media/`: fotos de platos, portadas y logos descargadas de Glovo.
+- **API Node** `server.mjs` (`127.0.0.1:8787`):
+  - `GET /health`
+  - `GET /api/catalog?lat=<lat>&lon=<lon>&radius=5` → tiendas y platos dentro del radio, con distancia,
+    estado abierto/cerrado y la distancia a la tienda más cercana si no hay ninguna en el radio.
+  - `GET /api/stores`
+  - `GET /media/...`
+- **Estado en vivo**: `scripts/refresh-status.mjs` consulta Glovo con calma y escribe `data/status.json`;
+  la API mezcla ese estado abierto/reparto en cada respuesta.
+- **Servicios**: `moodfood-api.service` y `moodfood-refresh.service` (systemd), expuestos por **Tailscale
+  Serve** en `https://t3-vm.tail4b4933.ts.net:8444` (solo dentro de la tailnet: los móviles necesitan
+  Tailscale). El puerto público 80/443 está bloqueado en la VM.
+
+La app lee la URL del backend de `EXPO_PUBLIC_CATALOG_API_URL` (por defecto la URL de Tailscale de arriba;
+ver `.env.example`).
+
+## Publicación
+
+Solo se publica con **EAS Update** a la rama `expo-go` (para Expo Go). **No** se publica en GitHub Pages.
 
 ## Desarrollo
 
-- Requisitos: Node 20+ y la app **Expo Go** en tu iPhone (no hace falta Mac).
+- Requisitos: Node 20+ y la app **Expo Go** en tu iPhone (no hace falta Mac), con Tailscale activo.
 - `npm install` y `npx expo start`; escanea el QR con la cámara del iPhone.
-- `npm test` (Jest) y `npm run typecheck` (TypeScript).
+- `npm test` (Jest), `npm run typecheck` (TypeScript) y `npm run lint`.
 - Arquitectura y reglas: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Stack

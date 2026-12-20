@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 
+import { useCatalogStore } from '@/store/catalogStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
+import { useLocationStore } from '@/store/locationStore';
+import { TEST_DISHES, TEST_RESTAURANTS } from '@/test/fixtures';
 
 import { ListScreen } from '../ListScreen';
 
@@ -59,6 +62,16 @@ let openUrlSpy: jest.SpyInstance;
 beforeEach(() => {
   mockNavigate.mockClear();
   useFavoritesStore.setState({ saved: [] });
+  useLocationStore.getState().reset();
+  useCatalogStore.setState({
+    status: 'ready',
+    error: null,
+    stores: TEST_RESTAURANTS,
+    dishes: TEST_DISHES,
+    nearestKm: 0.3,
+    version: 'test',
+    loadedFor: null,
+  });
   openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
 
@@ -93,6 +106,20 @@ describe('ListScreen', () => {
     expect(screen.getByText('Pepe Pepperoni Mediana')).toBeTruthy();
     expect(screen.queryByTestId('dish-card-pizza-margarita')).toBeNull();
     expect(screen.getByText('1 plato')).toBeTruthy();
+  });
+
+  it('muestra cargando mientras llega el catálogo si hay guardados', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI] });
+    useCatalogStore.setState({ status: 'loading', dishes: [], stores: [] });
+    await render(<ListScreen />);
+    expect(screen.getByTestId('list-loading')).toBeTruthy();
+  });
+
+  it('avisa si los guardados no están en las tiendas cercanas', async () => {
+    useFavoritesStore.setState({ saved: [PEPPERONI] });
+    useCatalogStore.setState({ status: 'ready', dishes: [], stores: TEST_RESTAURANTS });
+    await render(<ListScreen />);
+    expect(screen.getByTestId('list-unavailable')).toBeTruthy();
   });
 
   it('quita un plato al pulsar su botón de quitar', async () => {

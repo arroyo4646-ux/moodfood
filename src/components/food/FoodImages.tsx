@@ -1,25 +1,25 @@
 import { Image } from 'expo-image';
 import type { StyleProp, ImageStyle } from 'react-native';
 
-import { DISH_PHOTOS, GLOVO_LOGO, RESTAURANT_COVERS, RESTAURANT_LOGOS } from '@/media/images';
+import { GLOVO_LOGO } from '@/media/images';
 
 type Fit = 'cover' | 'contain' | 'fill';
 
 export interface DishPhotoProps {
-  dishId: string;
+  /** URL remota de la foto real del plato (servida por nuestro backend). */
+  imageUrl?: string | null;
   style?: StyleProp<ImageStyle>;
   contentFit?: Fit;
   testID?: string;
   accessibilityLabel?: string;
 }
 
-/** Foto real del plato servido por el restaurante (asset local descargado de Glovo). */
-export function DishPhoto({ dishId, style, contentFit = 'cover', testID, accessibilityLabel }: DishPhotoProps) {
-  const source = DISH_PHOTOS[dishId];
-  if (!source) return null;
+/** Foto real del plato servida por el restaurante (vía catálogo remoto). */
+export function DishPhoto({ imageUrl, style, contentFit = 'cover', testID, accessibilityLabel }: DishPhotoProps) {
+  if (!imageUrl) return null;
   return (
     <Image
-      source={source}
+      source={{ uri: imageUrl }}
       style={style}
       contentFit={contentFit}
       transition={180}
@@ -33,18 +33,18 @@ export function DishPhoto({ dishId, style, contentFit = 'cover', testID, accessi
 }
 
 export interface RestaurantLogoProps {
-  restaurantId: string;
+  /** URL remota del logo real de la marca. */
+  logoUrl?: string | null;
   style?: StyleProp<ImageStyle>;
   testID?: string;
 }
 
 /** Logo real de la marca del restaurante. */
-export function RestaurantLogo({ restaurantId, style, testID }: RestaurantLogoProps) {
-  const source = RESTAURANT_LOGOS[restaurantId];
-  if (!source) return null;
+export function RestaurantLogo({ logoUrl, style, testID }: RestaurantLogoProps) {
+  if (!logoUrl) return null;
   return (
     <Image
-      source={source}
+      source={{ uri: logoUrl }}
       style={style}
       contentFit="contain"
       transition={120}
@@ -56,18 +56,18 @@ export function RestaurantLogo({ restaurantId, style, testID }: RestaurantLogoPr
 }
 
 export interface RestaurantCoverProps {
-  restaurantId: string;
+  /** URL remota de la portada real de la tienda. */
+  coverUrl?: string | null;
   style?: StyleProp<ImageStyle>;
   testID?: string;
 }
 
 /** Portada real de la tienda en Glovo. */
-export function RestaurantCover({ restaurantId, style, testID }: RestaurantCoverProps) {
-  const source = RESTAURANT_COVERS[restaurantId];
-  if (!source) return null;
+export function RestaurantCover({ coverUrl, style, testID }: RestaurantCoverProps) {
+  if (!coverUrl) return null;
   return (
     <Image
-      source={source}
+      source={{ uri: coverUrl }}
       style={style}
       contentFit="cover"
       transition={180}

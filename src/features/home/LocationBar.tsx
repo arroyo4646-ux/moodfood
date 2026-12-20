@@ -7,7 +7,7 @@ import { makeStyles, radius, useTheme } from '@/theme';
 
 export interface LocationBarProps {
   status: LocationStatus;
-  /** Barrio/zona resuelto (p. ej. "Centro, Madrid"). */
+  /** Barrio/zona resuelto (p. ej. "Tres Cantos, Madrid"). */
   label: string | null;
   onRequest: () => void;
 }

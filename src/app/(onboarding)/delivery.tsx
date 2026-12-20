@@ -27,7 +27,7 @@ export default function DeliveryScreen() {
     <ScreenLayout
       top={<ProgressBar step={2} total={2} />}
       title="¿Dónde pides?"
-      subtitle="De momento trabajamos solo con Glovo: abriremos la tienda exacta de cada restaurante en Madrid."
+      subtitle="De momento trabajamos solo con Glovo: abriremos la tienda exacta de cada restaurante cerca de ti."
       footer={
         <>
           <SelectionHint

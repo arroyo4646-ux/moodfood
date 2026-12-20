@@ -30,20 +30,20 @@ export function distanceToStore(user: Coords, store: Coords): number {
 }
 
 /**
- * IDs de restaurantes dentro del radio máximo. Si no hay ninguno dentro del
- * radio (p. ej. usuario lejos de Madrid) devuelve null para indicar que debe
- * usarse el catálogo completo sin filtrar por distancia.
+ * IDs de restaurantes dentro del radio máximo.
+ * Devuelve un conjunto vacío si no hay ninguno cerca: nunca se amplía el radio
+ * ni se cae al catálogo completo (las tiendas lejanas no se pueden pedir).
  */
 export function restaurantIdsWithinRadius(
   stores: { id: string; latitude: number; longitude: number }[],
   user: Coords,
   maxKm: number,
-): Set<string> | null {
+): Set<string> {
   const ids = new Set<string>();
   for (const store of stores) {
     if (distanceToStore(user, store) <= maxKm) ids.add(store.id);
   }
-  return ids.size ? ids : null;
+  return ids;
 }
 
 /** Formato corto de distancia en español: "850 m" o "3,2 km". */

@@ -8,7 +8,7 @@ export interface LocationState {
   status: LocationStatus;
   latitude: number | null;
   longitude: number | null;
-  /** Barrio/zona resuelto por Glovo (p. ej. "Centro, Madrid"). */
+  /** Barrio/zona resuelto por Glovo (p. ej. "Tres Cantos, Madrid"). */
   label: string | null;
   /** null hasta que se hidrata AsyncStorage. No se persiste. */
   hydrated: boolean;

@@ -33,7 +33,7 @@ export function useCurrentLocation() {
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { latitude: lat, longitude: lng } = pos.coords;
       const geo = await reverseGeocode(lat, lng);
-      setLocation({ latitude: lat, longitude: lng, label: geo?.title ?? 'Madrid' });
+      setLocation({ latitude: lat, longitude: lng, label: geo?.title ?? 'Tu ubicación' });
     } catch {
       setStatus('unavailable');
     }

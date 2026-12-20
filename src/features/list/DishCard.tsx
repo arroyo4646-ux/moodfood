@@ -62,10 +62,10 @@ export function DishCard({ dish, onPress, onRemove }: DishCardProps) {
         onPress={onPress}
         style={({ pressed }) => [styles.inner, pressed && styles.pressed]}
       >
-        <DishPhoto dishId={dish.id} style={styles.art} testID={`dish-photo-${dish.id}`} />
+        <DishPhoto imageUrl={dish.imageUrl} style={styles.art} testID={`dish-photo-${dish.id}`} />
         <View style={styles.body}>
           <View style={styles.restaurantRow}>
-            <RestaurantLogo restaurantId={dish.restaurantId} style={styles.logo} />
+            <RestaurantLogo logoUrl={restaurant?.logoUrl} style={styles.logo} />
             <Text variant="caption" numberOfLines={1} style={styles.restaurantName}>
               {restaurant?.name ?? dish.restaurantId}
             </Text>

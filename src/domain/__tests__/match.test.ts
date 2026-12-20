@@ -1,4 +1,4 @@
-import { DISHES } from '@/data/catalog';
+import { TEST_DISHES as DISHES } from '@/test/fixtures';
 
 import { buildReason, dietCompatible, mulberry32, rankDishes, recommend, scoreDish } from '../match';
 import type { MatchInput, MoodId } from '../types';

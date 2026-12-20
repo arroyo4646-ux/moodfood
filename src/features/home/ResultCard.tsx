@@ -113,7 +113,7 @@ export function ResultCard({ recommendation, saved, distanceKm, onOrder, onRerol
       <View style={styles.cardClip}>
         <View style={styles.photoWrap}>
           <DishPhoto
-            dishId={dish.id}
+            imageUrl={dish.imageUrl}
             style={styles.photo}
             testID="result-art"
             accessibilityLabel={`Foto de ${dish.name}`}
@@ -122,14 +122,14 @@ export function ResultCard({ recommendation, saved, distanceKm, onOrder, onRerol
         <View style={styles.cardBody}>
           <View style={styles.restaurantRow} testID="result-restaurant">
             <View style={styles.restaurantLogoBox}>
-              <RestaurantLogo restaurantId={dish.restaurantId} style={styles.restaurantLogo} />
+              <RestaurantLogo logoUrl={restaurant?.logoUrl} style={styles.restaurantLogo} />
             </View>
             <View style={styles.restaurantText}>
               <Text variant="bodyStrong" style={styles.restaurantName} numberOfLines={1}>
                 {restaurant?.name ?? dish.restaurantId}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {restaurant?.address ?? 'Madrid'}
+                {restaurant?.address ?? 'Cerca de ti'}
               </Text>
             </View>
           </View>
@@ -150,6 +150,9 @@ export function ResultCard({ recommendation, saved, distanceKm, onOrder, onRerol
           <View style={styles.infoChips}>
             <InfoChip icon="wallet" label={budgetMeta ? budgetMeta.label : dish.budget} />
             {distanceKm != null ? <InfoChip icon="pin" label={`A ${formatDistance(distanceKm)}`} /> : null}
+            {typeof restaurant?.open === 'boolean' ? (
+              <InfoChip icon="clock" label={restaurant.open ? 'Abierto ahora' : 'Cerrado ahora'} />
+            ) : null}
             {dietTags.map((tag) => (
               <View key={tag} style={styles.tagChip} accessible accessibilityLabel={tag}>
                 <Text variant="caption">{tag}</Text>

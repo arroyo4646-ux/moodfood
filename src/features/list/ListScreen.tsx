@@ -1,16 +1,17 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { getDish } from '@/data/hooks';
 import type { Dish } from '@/domain/types';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
+import { useCatalogStore } from '@/store/catalogStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
+import { useLocationStore } from '@/store/locationStore';
 import { makeStyles, radius, SCREEN_PADDING, useTheme } from '@/theme';
 
 import { DishCard } from './DishCard';
@@ -25,14 +26,30 @@ export function ListScreen() {
   const saved = useFavoritesStore((s) => s.saved);
   const remove = useFavoritesStore((s) => s.remove);
 
+  const allDishes = useCatalogStore((s) => s.dishes);
+  const catalogStatus = useCatalogStore((s) => s.status);
+  const loadCatalog = useCatalogStore((s) => s.loadFor);
+  const latitude = useLocationStore((s) => s.latitude);
+  const longitude = useLocationStore((s) => s.longitude);
+
+  // Si se entra directo a "Mi lista" antes de cargar el catálogo, se pide con la ubicación guardada.
+  useEffect(() => {
+    if (catalogStatus === 'idle' && latitude != null && longitude != null) {
+      void loadCatalog({ latitude, longitude });
+    }
+  }, [catalogStatus, latitude, longitude, loadCatalog]);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const dishes = useMemo(
-    () => saved.map((id) => getDish(id)).filter((d): d is Dish => d !== undefined),
-    [saved],
+    () => saved.map((id) => allDishes.find((d) => d.id === id)).filter((d): d is Dish => d !== undefined),
+    [saved, allDishes],
   );
 
-  const selected = useMemo(() => (selectedId ? getDish(selectedId) : undefined), [selectedId]);
+  const selected = useMemo(
+    () => (selectedId ? allDishes.find((d) => d.id === selectedId) : undefined),
+    [selectedId, allDishes],
+  );
 
   const handleRemove = useCallback(
     (id: string) => {
@@ -41,6 +58,8 @@ export function ListScreen() {
     },
     [remove],
   );
+
+  const loading = saved.length > 0 && dishes.length === 0 && (catalogStatus === 'loading' || catalogStatus === 'idle');
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
@@ -58,7 +77,17 @@ export function ListScreen() {
       </View>
 
       {dishes.length === 0 ? (
-        <EmptyState />
+        loading ? (
+          <View style={styles.empty} testID="list-loading">
+            <Text variant="body" style={styles.emptyText}>
+              Cargando tu lista…
+            </Text>
+          </View>
+        ) : saved.length > 0 ? (
+          <UnavailableState />
+        ) : (
+          <EmptyState />
+        )
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: bottomClearance }]}
@@ -90,6 +119,18 @@ export function ListScreen() {
   );
 }
 
+function ExploreCta() {
+  return (
+    <Button
+      label="Descubrir platos"
+      variant="brand"
+      icon="bowl"
+      onPress={() => router.navigate('/(tabs)/home')}
+      testID="list-empty-cta"
+    />
+  );
+}
+
 function EmptyState() {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -105,13 +146,27 @@ function EmptyState() {
       <Text variant="body" style={styles.emptyText}>
         Guarda platos con el corazón y aparecerán aquí.
       </Text>
-      <Button
-        label="Descubrir platos"
-        variant="brand"
-        icon="bowl"
-        onPress={() => router.navigate('/(tabs)/home')}
-        testID="list-empty-cta"
-      />
+      <ExploreCta />
+    </View>
+  );
+}
+
+function UnavailableState() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const bottomClearance = useTabBarClearance();
+  return (
+    <View style={[styles.empty, { paddingBottom: bottomClearance }]} testID="list-unavailable">
+      <View style={styles.emptyIcon}>
+        <Icon name="heart" size={44} color={colors.primary} strokeWidth={2} />
+      </View>
+      <Text variant="heading" style={styles.emptyText}>
+        Tus guardados no están cerca
+      </Text>
+      <Text variant="body" style={styles.emptyText}>
+        Ahora mismo no hay tiendas de Glovo cercanas con esos platos. Prueba a descubrir otros.
+      </Text>
+      <ExploreCta />
     </View>
   );
 }

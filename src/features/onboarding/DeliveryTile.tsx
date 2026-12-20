@@ -50,7 +50,7 @@ export function DeliveryTile({ app, index, active, onPress }: DeliveryTileProps)
             {app.name}
           </Text>
           <Text variant="caption" numberOfLines={1}>
-            Entrega en Madrid
+            Entrega cerca de ti
           </Text>
         </View>
       </Pressable>

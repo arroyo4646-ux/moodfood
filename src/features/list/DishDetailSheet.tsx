@@ -50,7 +50,7 @@ export function DishDetailSheet({ dish, onClose, onRemove }: DishDetailSheetProp
             <View style={styles.handle} />
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
               <DishPhoto
-                dishId={dish.id}
+                imageUrl={dish.imageUrl}
                 style={styles.hero}
                 testID="dish-detail-photo"
                 accessibilityLabel={`Foto de ${dish.name}`}
@@ -58,7 +58,7 @@ export function DishDetailSheet({ dish, onClose, onRemove }: DishDetailSheetProp
               {restaurant ? (
                 <View style={styles.restaurantRow} testID="dish-detail-restaurant">
                   <View style={styles.logoBox}>
-                    <RestaurantLogo restaurantId={restaurant.id} style={styles.logo} />
+                    <RestaurantLogo logoUrl={restaurant.logoUrl} style={styles.logo} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text variant="bodyStrong" numberOfLines={1}>

@@ -6,10 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DishPhoto, GlovoLogo } from '@/components/food/FoodImages';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
+import { CATALOG_API_URL } from '@/config/api';
 import { useEntrance } from '@/features/onboarding';
 import { makeStyles, radius, SCREEN_PADDING, shadows, spacing } from '@/theme';
 
-/** Onboarding 0/3: presentación con fotos reales de platos de Madrid. */
+const photoUrl = (file: string) => `${CATALOG_API_URL}/media/dishes/${file}`;
+
+/** Onboarding 0/3: presentación con fotos reales de platos de Glovo. */
 export default function WelcomeScreen() {
   const router = useRouter();
   const styles = useStyles();
@@ -21,10 +24,10 @@ export default function WelcomeScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.hero, hero]}>
           <View style={styles.collage} testID="welcome-collage">
-            <DishPhoto dishId="napule-margherita" style={styles.photoMain} testID="welcome-photo-main" />
+            <DishPhoto imageUrl={photoUrl('napule-margherita.jpg')} style={styles.photoMain} testID="welcome-photo-main" />
             <View style={styles.sideColumn}>
-              <DishPhoto dishId="vicio-cheeseburger-trufada" style={styles.photoSmall} />
-              <DishPhoto dishId="sushimix-gourmet-mix" style={styles.photoSmall} />
+              <DishPhoto imageUrl={photoUrl('vicio-cheeseburger-trufada.jpg')} style={styles.photoSmall} />
+              <DishPhoto imageUrl={photoUrl('sushimix-gourmet-mix.jpg')} style={styles.photoSmall} />
             </View>
           </View>
 
@@ -33,7 +36,7 @@ export default function WelcomeScreen() {
               <GlovoLogo style={styles.glovoLogo} />
             </View>
             <Text variant="caption" color="#261713" style={styles.badgeText}>
-              Platos reales de Madrid · Pide en Glovo
+              Platos reales cerca de ti · Pide en Glovo
             </Text>
           </View>
 
@@ -41,7 +44,7 @@ export default function WelcomeScreen() {
             ¿Qué te apetece hoy?
           </Text>
           <Text variant="body" style={styles.subtitle}>
-            Recomendaciones de platos reales de restaurantes de Madrid según cómo te sientes. Pide en la tienda exacta de Glovo.
+            Recomendaciones de platos reales de locales de Glovo cerca de ti según cómo te sientes. Pide en la tienda exacta.
           </Text>
         </Animated.View>
         <Animated.View style={[styles.cta, cta]}>

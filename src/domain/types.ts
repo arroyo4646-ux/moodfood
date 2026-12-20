@@ -50,7 +50,7 @@ export interface DeliveryApp {
   color: string;
 }
 
-/** Restaurante concreto de Madrid con su tienda real en Glovo. */
+/** Restaurante real de Glovo con su tienda concreta para pedir. */
 export interface Restaurant {
   /** ID estable, p. ej. "telepizza-madrid". */
   id: string;
@@ -63,6 +63,18 @@ export interface Restaurant {
   longitude: number;
   /** Deep link a la tienda de Glovo para pedir en ese restaurante. */
   url: string;
+  /** Código de ciudad de Glovo (p. ej. TCC, HEN, MAD). */
+  cityCode?: string | null;
+  /** Portada real de la tienda servida por nuestro backend. */
+  coverUrl?: string | null;
+  /** Logo real de la marca servido por nuestro backend. */
+  logoUrl?: string | null;
+  /** Distancia calculada por el backend respecto a la ubicación pedida. */
+  distanceKm?: number | null;
+  /** Estado abierto/cerrado según Glovo (null = desconocido). */
+  open?: boolean | null;
+  /** Glovo no ofrece reparto de esta tienda en la zona consultada. */
+  deliveryNotAvailable?: boolean;
 }
 
 export interface Dish {
@@ -83,6 +95,10 @@ export interface Dish {
   price: number;
   /** Restaurante concreto que vende este plato. */
   restaurantId: string;
+  /** Foto real del plato servida por nuestro backend. */
+  imageUrl?: string | null;
+  /** Distancia del restaurante que lo vende respecto a la ubicación pedida. */
+  distanceKm?: number | null;
 }
 
 export interface Recommendation {

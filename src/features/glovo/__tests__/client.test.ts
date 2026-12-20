@@ -1,4 +1,4 @@
-import { fetchStoreAvailability, reverseGeocode } from '../client';
+import { reverseGeocode } from '../client';
 
 const originalFetch = globalThis.fetch;
 
@@ -14,22 +14,22 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe('cliente Glovo', () => {
+describe('cliente Glovo (geocodificación)', () => {
   it('reverseGeocode devuelve la dirección y el código de ciudad', async () => {
     globalThis.fetch = jest.fn().mockResolvedValue(
       jsonResponse({
         placeId: 'ChIJ123',
-        cityCode: 'MAD',
+        cityCode: 'TCC',
         countryCode: 'ES',
-        title: 'Centro, Madrid',
-        fullAddress: 'Centro, Madrid, España',
-        latitude: 40.4168,
-        longitude: -3.7038,
+        title: 'Tres Cantos, Madrid',
+        fullAddress: 'Tres Cantos, Madrid, España',
+        latitude: 40.601,
+        longitude: -3.707,
       }),
     );
-    const geo = await reverseGeocode(40.4168, -3.7038);
-    expect(geo?.cityCode).toBe('MAD');
-    expect(geo?.title).toContain('Madrid');
+    const geo = await reverseGeocode(40.601, -3.707);
+    expect(geo?.cityCode).toBe('TCC');
+    expect(geo?.title).toContain('Tres Cantos');
   });
 
   it('reverseGeocode devuelve null si la respuesta no es válida', async () => {
@@ -37,16 +37,8 @@ describe('cliente Glovo', () => {
     await expect(reverseGeocode(1, 2)).resolves.toBeNull();
   });
 
-  it('fetchStoreAvailability devuelve open y deliveryNotAvailable', async () => {
-    globalThis.fetch = jest.fn().mockResolvedValue(
-      jsonResponse({ open: true, deliveryNotAvailable: false }),
-    );
-    const a = await fetchStoreAvailability('telepizza-madrid');
-    expect(a).toEqual({ open: true, deliveryNotAvailable: false });
-  });
-
-  it('fetchStoreAvailability devuelve null si falla la red', async () => {
+  it('reverseGeocode devuelve null si falla la red', async () => {
     globalThis.fetch = jest.fn().mockRejectedValue(new Error('offline'));
-    await expect(fetchStoreAvailability('telepizza-madrid')).resolves.toBeNull();
+    await expect(reverseGeocode(40.601, -3.707)).resolves.toBeNull();
   });
 });

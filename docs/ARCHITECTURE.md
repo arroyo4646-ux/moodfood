@@ -89,9 +89,10 @@ Ruta en la VM: `/home/dev/moodfood-api`.
 
 ## Delivery
 
-- `features/links/openDelivery.ts`: `restaurantUrl(restaurant)`, `getRestaurantUrl(id)` y
-  `openRestaurantOnGlovo(id)` resuelven la URL real de la tienda desde el catálogo cargado y la abren en
-  Glovo. Solo existe Glovo como app de delivery activa.
+- `features/links/openDelivery.ts`: `openDishOnGlovo(id)` abre la ficha exacta del plato en Glovo usando
+  `dish.productUrl` (generada por el backend con `productId` + `storeProductId`); si el plato no tiene
+  `productUrl`, cae a la tienda del restaurante (`restaurant.url`). Añadir a la cesta se hace dentro de
+  Glovo (no hay API pública para hacerlo desde fuera). Solo existe Glovo como app de delivery activa.
 
 ## Publicación
 

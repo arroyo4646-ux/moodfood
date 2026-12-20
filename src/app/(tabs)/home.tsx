@@ -10,7 +10,7 @@ import { getRestaurant, useRecommendation } from '@/data/hooks';
 import { distanceToStore, formatDistance } from '@/domain/geo';
 import type { BudgetId, DeliveryAppId, MatchInput, MealType, MoodId, Recommendation } from '@/domain/types';
 import { currentCoords, useCurrentLocation } from '@/features/location/useLocation';
-import { openRestaurantOnGlovo } from '@/features/links/openDelivery';
+import { openDishOnGlovo } from '@/features/links/openDelivery';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useCatalogStore } from '@/store/catalogStore';
 import { useFavoritesStore } from '@/store/favoritesStore';
@@ -132,7 +132,7 @@ export default function HomeScreen() {
   const handleSelectApp = useCallback(
     (_app: DeliveryAppId) => {
       haptic('light');
-      if (shown) void openRestaurantOnGlovo(shown.dish.restaurantId);
+      if (shown) void openDishOnGlovo(shown.dish.id);
     },
     [shown],
   );

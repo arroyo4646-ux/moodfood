@@ -8,7 +8,7 @@ import { Text } from '@/components/ui/Text';
 import { getRestaurant } from '@/data/hooks';
 import { BUDGETS, formatPrice } from '@/domain/catalogData';
 import type { Dish } from '@/domain/types';
-import { openRestaurantOnGlovo } from '@/features/links/openDelivery';
+import { openDishOnGlovo } from '@/features/links/openDelivery';
 import { makeStyles, radius, SCREEN_PADDING, useTheme } from '@/theme';
 
 export interface DishDetailSheetProps {
@@ -101,7 +101,7 @@ export function DishDetailSheet({ dish, onClose, onRemove }: DishDetailSheetProp
                 accessibilityLabel="Pedir en Glovo"
                 testID="dish-detail-order"
                 onPress={() => {
-                  void openRestaurantOnGlovo(dish.restaurantId);
+                  void openDishOnGlovo(dish.id);
                 }}
                 style={({ pressed }) => [styles.orderBtn, { opacity: pressed ? 0.88 : 1 }]}
               >

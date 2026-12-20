@@ -141,12 +141,13 @@ describe('ListScreen', () => {
     expect(screen.getByTestId('detail-glovo-logo')).toBeTruthy();
   });
 
-  it('el botón de pedir en el detalle abre la tienda exacta de Glovo del restaurante', async () => {
+  it('el botón de pedir en el detalle abre la ficha exacta del plato en Glovo', async () => {
     useFavoritesStore.setState({ saved: [PEPPERONI] });
     await render(<ListScreen />);
     await fireEvent.press(screen.getByTestId(`dish-card-${PEPPERONI}`));
     await fireEvent.press(screen.getByTestId('dish-detail-order'));
-    expect(openUrlSpy).toHaveBeenCalledWith('https://glovoapp.com/es/es/madrid/stores/telepizza-madrid');
+    const dish = TEST_DISHES.find((d) => d.id === PEPPERONI)!;
+    expect(openUrlSpy).toHaveBeenCalledWith(dish.productUrl);
   });
 
   it('permite quitar desde el detalle', async () => {

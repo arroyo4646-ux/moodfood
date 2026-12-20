@@ -107,6 +107,8 @@ export const TEST_DISHES: Dish[] = [
     price: 18.95,
     restaurantId: 'telepizza-madrid',
     imageUrl: 'https://api.test/media/dishes/telepizza-pepe-pepperoni.jpg',
+    productUrl:
+      'https://glovoapp.com/es/es/madrid/stores/telepizza-madrid/products/pepe-pepperoni-mediana?productId=41921863995&storeProductId=52d0d406-15e1-4665-b19f-56afebb835a1&productExternalId=6ae2d786eedbb11ed2de2655',
   }),
   makeDish({
     id: 'vicio-cheeseburger-trufada',

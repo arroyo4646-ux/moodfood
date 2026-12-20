@@ -83,7 +83,7 @@ export function DeliverySheet({ visible, dish, apps, onSelectApp, onClose }: Del
           <View style={styles.sheetHeader}>
             <View style={{ gap: spacing.xs }}>
               <Text variant="heading">Pedir a domicilio</Text>
-              <Text variant="caption">Se abrirá la tienda exacta en Glovo</Text>
+              <Text variant="caption">Se abrirá la ficha exacta del plato en Glovo</Text>
             </View>
             <Pressable
               accessibilityRole="button"
@@ -161,6 +161,12 @@ export function DeliverySheet({ visible, dish, apps, onSelectApp, onClose }: Del
               ))}
             </View>
           )}
+
+          {available.length > 0 ? (
+            <Text variant="caption" style={{ textAlign: 'center' }} testID="delivery-sheet-hint">
+              En Glovo pulsa «Añadir» para meterlo en tu cesta.
+            </Text>
+          ) : null}
         </Animated.View>
       </View>
     </Modal>

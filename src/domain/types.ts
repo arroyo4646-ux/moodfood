@@ -97,6 +97,8 @@ export interface Dish {
   restaurantId: string;
   /** Foto real del plato servida por nuestro backend. */
   imageUrl?: string | null;
+  /** Deep link a la ficha exacta del plato en Glovo (null si falta algún id). */
+  productUrl?: string | null;
   /** Distancia del restaurante que lo vende respecto a la ubicación pedida. */
   distanceKm?: number | null;
 }

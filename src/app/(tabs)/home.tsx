@@ -176,11 +176,29 @@ export default function HomeScreen() {
   }, [shown, locationCoords]);
 
   const emptyResult = useMemo(() => {
-    if (location.status === 'denied' || location.status === 'unavailable') {
+    if (location.status === 'denied') {
+      if (location.canAskAgain === false) {
+        return {
+          title: 'Activa la ubicación en Ajustes',
+          body: 'iOS solo muestra el permiso una vez. Abre Ajustes > Expo Go > Ubicación y elige «Al usar la app».',
+          action: {
+            label: 'Abrir Ajustes',
+            icon: 'pin' as const,
+            onPress: location.openSettings,
+          },
+        };
+      }
       return {
         title: 'Activa tu ubicación',
         body: 'Moodfood necesita tu ubicación para buscar locales de Glovo que te puedan repartir.',
         action: { label: 'Usar mi ubicación', icon: 'pin' as const, onPress: location.resolve },
+      };
+    }
+    if (location.status === 'unavailable') {
+      return {
+        title: 'No pudimos obtener tu ubicación',
+        body: 'Comprueba que la ubicación del iPhone está activada y vuelve a intentarlo.',
+        action: { label: 'Reintentar', icon: 'refresh' as const, onPress: location.resolve },
       };
     }
     if (catalogStatus === 'loading' || catalogStatus === 'idle') {
@@ -217,6 +235,8 @@ export default function HomeScreen() {
     };
   }, [
     location.status,
+    location.canAskAgain,
+    location.openSettings,
     location.resolve,
     catalogStatus,
     catalogError,
@@ -237,7 +257,13 @@ export default function HomeScreen() {
           onMood={handleMood}
           onBudget={handleBudget}
           onSubmit={handleSurprise}
-          location={{ status: location.status, label: location.label, onRequest: location.resolve }}
+          location={{
+            status: location.status,
+            label: location.label,
+            canAskAgain: location.canAskAgain,
+            onRequest: location.resolve,
+            onOpenSettings: location.openSettings,
+          }}
           catalog={{
             status: catalogStatus,
             storeCount: catalogStoreCount,

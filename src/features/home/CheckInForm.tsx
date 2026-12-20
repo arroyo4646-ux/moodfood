@@ -58,7 +58,9 @@ export interface CheckInFormProps {
   location: {
     status: LocationStatus;
     label: string | null;
+    canAskAgain: boolean | null;
     onRequest: () => void;
+    onOpenSettings: () => void;
   };
   catalog?: CheckInCatalogInfo;
 }
@@ -139,7 +141,13 @@ export function CheckInForm({
         </Text>
         <Text variant="heading">{greetingNow()}</Text>
         <Text variant="display">¿Qué te apetece?</Text>
-        <LocationBar status={location.status} label={location.label} onRequest={location.onRequest} />
+        <LocationBar
+          status={location.status}
+          label={location.label}
+          canAskAgain={location.canAskAgain}
+          onRequest={location.onRequest}
+          onOpenSettings={location.onOpenSettings}
+        />
         {catalog ? <CatalogNote catalog={catalog} /> : null}
       </View>
 

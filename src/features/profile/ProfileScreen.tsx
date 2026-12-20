@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { BUDGETS, DELIVERY_APPS, DIETS } from '@/domain/catalogData';
-import { useFavoritesStore } from '@/store/favoritesStore';
+import { BUDGETS, DIETS } from '@/domain/catalogData';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useTabBarClearance } from '@/features/tabs/tabBarInset';
 import { useThemeStore, type Appearance } from '@/store/themeStore';
@@ -32,32 +31,24 @@ export function ProfileScreen() {
 
   const diets = usePreferencesStore((s) => s.diets);
   const budget = usePreferencesStore((s) => s.budget);
-  const deliveryApps = usePreferencesStore((s) => s.deliveryApps);
   const toggleDiet = usePreferencesStore((s) => s.toggleDiet);
   const setBudget = usePreferencesStore((s) => s.setBudget);
-  const toggleDeliveryApp = usePreferencesStore((s) => s.toggleDeliveryApp);
   const resetPrefs = usePreferencesStore((s) => s.reset);
-  const clearFavorites = useFavoritesStore((s) => s.clear);
   const appearance = useThemeStore((s) => s.appearance);
   const setAppearance = useThemeStore((s) => s.setAppearance);
 
   const confirmReset = useCallback(() => {
-    Alert.alert(
-      'Empezar de nuevo',
-      'Se restablecerán tus preferencias y se borrarán tus favoritos. No se puede deshacer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Restablecer',
-          style: 'destructive',
-          onPress: () => {
-            resetPrefs();
-            clearFavorites();
-          },
+    Alert.alert('Empezar de nuevo', 'Se restablecerán tus preferencias. No se puede deshacer.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Restablecer',
+        style: 'destructive',
+        onPress: () => {
+          resetPrefs();
         },
-      ],
-    );
-  }, [resetPrefs, clearFavorites]);
+      },
+    ]);
+  }, [resetPrefs]);
 
   const confirmOnboarding = useCallback(() => {
     Alert.alert('Rehacer el onboarding', 'Volverás a configurar tus preferencias desde el principio.', [
@@ -112,21 +103,6 @@ export function ProfileScreen() {
                 selected={budget === b.id}
                 role="radio"
                 onPress={() => setBudget(b.id)}
-              />
-            ))}
-          </View>
-        </Field>
-
-        <Field label="App de delivery">
-          <View style={styles.chips}>
-            {DELIVERY_APPS.map((a) => (
-              <Chip
-                key={a.id}
-                testID={`app-${a.id}`}
-                label={a.name}
-                selected={deliveryApps.includes(a.id)}
-                role="checkbox"
-                onPress={() => toggleDeliveryApp(a.id)}
               />
             ))}
           </View>

@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { NEARBY_RADIUS_KM, distanceToStore, restaurantIdsWithinRadius, type Coords } from '@/domain/geo';
-import { recommend } from '@/domain/match';
+import { recommendMany } from '@/domain/match';
 import type { Dish, MatchInput, Recommendation, Restaurant } from '@/domain/types';
 import { useCatalogStore } from '@/store/catalogStore';
-import { useFavoritesStore } from '@/store/favoritesStore';
 
 /** Busca un plato del catálogo cargado por id. */
 export function getDish(id: string): Dish | undefined {
@@ -16,14 +15,10 @@ export function getRestaurant(id: string): Restaurant | undefined {
   return useCatalogStore.getState().stores.find((r) => r.id === id);
 }
 
-const EMPTY: string[] = [];
-
 /** Contexto que reduce el catálogo a lo que el usuario puede pedir de verdad. */
 export interface RecommendationContext {
   /** Ubicación actual (si está disponible). */
   location?: Coords | null;
-  /** Restaurantes vistos hace poco, para favorecer variedad en "Otra". */
-  recentRestaurantIds?: readonly string[];
   /** Radio máximo de búsqueda; por defecto 5 km. */
   radiusKm?: number;
 }
@@ -59,36 +54,64 @@ export function filterDishesByContext(
   return dishes.filter((d) => allowed.has(d.restaurantId));
 }
 
+function randomSeed(): number {
+  return Math.floor(Math.random() * 1e9);
+}
+
+export interface UseHandResult {
+  /** Hasta `size` platos reales, ordenados de mejor a peor encaje. */
+  hand: Recommendation[];
+  /** Reparte una mano nueva sin repetir los platos ya vistos en esta sesión. */
+  deal: () => void;
+  /** Vuelve a empezar (p. ej. al cambiar de ánimo o de filtros). */
+  reset: () => void;
+}
+
 /**
- * Recomendación para un check-in dado. `reroll` cambia la semilla (variedad)
- * sin tocar los favoritos. Excluye los platos ya guardados y los `excludeIds`
- * que indique la pantalla (p. ej. el plato que se está mostrando, para que
- * "Otra" no repita), y reduce el catálogo al contexto (cercanía + disponibilidad).
+ * "La mano": shortlist acotada de platos para decidir sin un reroll infinito.
+ * El primer plato es la mejor apuesta; los demás buscan variedad de restaurante.
+ * No hay favoritos: la memoria (platos vistos) es efímera y solo evita repetir.
  */
-export function useRecommendation(
+export function useHand(
   input: MatchInput,
-  excludeIds: string[] = EMPTY,
   context: RecommendationContext = {},
-): { recommendation: Recommendation | null; reroll: () => void } {
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
-  const saved = useFavoritesStore((s) => s.saved);
+  size = 3,
+): UseHandResult {
+  const [seed, setSeed] = useState(randomSeed);
+  const [seen, setSeen] = useState<string[]>([]);
   const dishes = useCatalogStore((s) => s.dishes);
   const restaurants = useCatalogStore((s) => s.stores);
   const latitude = context.location?.latitude ?? null;
   const longitude = context.location?.longitude ?? null;
-  const recentRestaurantIds = context.recentRestaurantIds;
   const radiusKm = context.radiusKm;
 
-  const recommendation = useMemo(() => {
+  const hand = useMemo(() => {
     const location = latitude != null && longitude != null ? { latitude, longitude } : null;
     const candidates = filterDishesByContext(dishes, restaurants, { location, radiusKm });
-    const penalized = new Set(recentRestaurantIds ?? []);
     const distances = location
       ? new Map(restaurants.map((r) => [r.id, distanceToStore(location, r)]))
       : undefined;
-    return recommend(candidates, input, [...saved, ...excludeIds], seed, penalized, distances);
-  }, [dishes, restaurants, input, saved, excludeIds, seed, latitude, longitude, recentRestaurantIds, radiusKm]);
-  const reroll = useCallback(() => setSeed(Math.floor(Math.random() * 1e9)), []);
+    const dealt = recommendMany(candidates, input, seed, { count: size, exclude: seen, distances });
+    if (dealt.length === 0 && seen.length > 0) {
+      // Se acabaron los platos nuevos para este filtro: vuelve a empezar sin excluir.
+      return recommendMany(candidates, input, seed, { count: size, distances });
+    }
+    return dealt;
+  }, [dishes, restaurants, input, seed, seen, size, latitude, longitude, radiusKm]);
 
-  return { recommendation, reroll };
+  const deal = useCallback(() => {
+    setSeen((prev) => {
+      const next = new Set(prev);
+      for (const r of hand) next.add(r.dish.id);
+      return [...next];
+    });
+    setSeed(randomSeed());
+  }, [hand]);
+
+  const reset = useCallback(() => {
+    setSeen([]);
+    setSeed(randomSeed());
+  }, []);
+
+  return { hand, deal, reset };
 }

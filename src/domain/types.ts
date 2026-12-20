@@ -19,8 +19,6 @@ export type DietId = 'ninguna' | 'vegetariano' | 'vegano' | 'sin_gluten' | 'sin_
 
 export type BudgetId = 'barato' | 'medio' | 'caro';
 
-export type DeliveryAppId = 'glovo';
-
 export interface MealTypeMeta {
   id: MealType;
   label: string;
@@ -41,13 +39,6 @@ export interface BudgetMeta {
   label: string;
   /** "$", "$$" o "$$$". */
   symbol: string;
-}
-
-export interface DeliveryApp {
-  id: DeliveryAppId;
-  name: string;
-  /** Color de marca para el monograma. */
-  color: string;
 }
 
 /** Restaurante real de Glovo con su tienda concreta para pedir. */

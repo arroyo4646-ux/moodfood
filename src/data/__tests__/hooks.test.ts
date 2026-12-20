@@ -1,7 +1,10 @@
-import { TEST_DISHES } from '@/test/fixtures';
-import type { Dish, Restaurant } from '@/domain/types';
+import { renderHook, act } from '@testing-library/react-native';
 
-import { filterDishesByContext } from '../hooks';
+import type { Dish, MatchInput, Restaurant } from '@/domain/types';
+import { TEST_DISHES, TEST_RESTAURANTS } from '@/test/fixtures';
+import { useCatalogStore } from '@/store/catalogStore';
+
+import { filterDishesByContext, useHand } from '../hooks';
 
 function makeDish(id: string, restaurantId: string): Dish {
   return {
@@ -92,5 +95,68 @@ describe('filterDishesByContext', () => {
 
   it('el catálogo de fixtures de test es coherente', () => {
     expect(TEST_DISHES.length).toBeGreaterThan(5);
+  });
+});
+
+describe('useHand', () => {
+  const input: MatchInput = { mealType: 'cena', mood: 'feliz', budget: 'medio', diets: ['ninguna'] };
+  const context = { location: user };
+
+  beforeEach(() => {
+    useCatalogStore.setState({
+      status: 'ready',
+      error: null,
+      stores: TEST_RESTAURANTS,
+      dishes: TEST_DISHES,
+      nearestKm: null,
+      version: 'test',
+      loadedFor: null,
+    });
+  });
+
+  it('reparte hasta 3 platos distintos, ordenados de mejor a peor encaje', async () => {
+    const { result } = await renderHook(() => useHand(input, context));
+    const hand = result.current.hand;
+    expect(hand.length).toBe(3);
+    expect(new Set(hand.map((r) => r.dish.id)).size).toBe(3);
+    expect(hand[0].score).toBeGreaterThanOrEqual(hand[1].score);
+    for (const r of hand) {
+      expect(r.dish.mealTypes).toContain('cena');
+    }
+  });
+
+  it('deal() reparte una mano nueva sin repetir los platos vistos', async () => {
+    const { result } = await renderHook(() => useHand(input, context));
+    const first = result.current.hand.map((r) => r.dish.id);
+
+    await act(async () => {
+      result.current.deal();
+    });
+
+    const second = result.current.hand.map((r) => r.dish.id);
+    expect(second).toHaveLength(3);
+    for (const id of second) expect(first).not.toContain(id);
+  });
+
+  it('cuando se acaban los platos nuevos vuelve a empezar sin quedarse vacío', async () => {
+    const { result } = await renderHook(() => useHand(input, context));
+    // Reparte hasta agotar el catálogo compatible.
+    for (let i = 0; i < 20; i++) {
+      await act(async () => {
+        result.current.deal();
+      });
+      expect(result.current.hand.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('reset() limpia los vistos y vuelve a repartir', async () => {
+    const { result } = await renderHook(() => useHand(input, context));
+    await act(async () => {
+      result.current.deal();
+    });
+    await act(async () => {
+      result.current.reset();
+    });
+    expect(result.current.hand.length).toBe(3);
   });
 });

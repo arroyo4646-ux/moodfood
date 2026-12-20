@@ -159,3 +159,67 @@ export function recommend(
 
   return { dish: chosen.dish, score: chosen.score, reason: buildReason(input, chosen.dish) };
 }
+
+export interface RecommendManyOptions {
+  /** Número máximo de recomendaciones a devolver (por defecto 6). */
+  count?: number;
+  /** IDs de platos a excluir. */
+  exclude?: string[];
+  /** Restaurantes a penalizar (se usa para variedad, p. ej. los ya vistos). */
+  penalizedRestaurantIds?: ReadonlySet<string>;
+  /** Distancia (km) por restaurante para priorizar lo más cercano. */
+  distances?: ReadonlyMap<string, number>;
+}
+
+/**
+ * Shortlist de recomendaciones reales para un check-in, ordenada de mejor a peor.
+ * - La primera es el plato con mayor puntuación.
+ * - El resto busca variedad: primero un plato por restaurante distinto y, si no
+ *   hay suficientes locales, completa con los siguientes mejores del ranking.
+ * - Sustituye al antiguo botón "Otra": la UI enseña estas alternativas a la vez.
+ */
+export function recommendMany(
+  dishes: Dish[],
+  input: MatchInput,
+  seed: number,
+  options: RecommendManyOptions = {},
+): Recommendation[] {
+  const count = Math.max(0, options.count ?? 6);
+  if (count === 0) return [];
+  const ranked = rankDishes(
+    dishes,
+    input,
+    options.exclude ?? [],
+    seed,
+    options.penalizedRestaurantIds,
+    options.distances,
+  );
+  if (ranked.length === 0) return [];
+
+  const picked: Recommendation[] = [];
+  const usedDishes = new Set<string>();
+  const usedRestaurants = new Set<string>();
+  const pick = (entry: { dish: Dish; score: number }) => {
+    usedDishes.add(entry.dish.id);
+    usedRestaurants.add(entry.dish.restaurantId);
+    picked.push({ dish: entry.dish, score: entry.score, reason: buildReason(input, entry.dish) });
+  };
+
+  // 1) Un plato por restaurante, empezando por el de mayor puntuación.
+  for (const entry of ranked) {
+    if (picked.length >= count) break;
+    if (usedRestaurants.has(entry.dish.restaurantId)) continue;
+    pick(entry);
+  }
+
+  // 2) Si faltan ideas (pocos locales cerca), completa con los siguientes mejores platos.
+  if (picked.length < count) {
+    for (const entry of ranked) {
+      if (picked.length >= count) break;
+      if (usedDishes.has(entry.dish.id)) continue;
+      pick(entry);
+    }
+  }
+
+  return picked;
+}

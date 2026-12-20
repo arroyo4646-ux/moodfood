@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { useFavoritesStore } from '@/store/favoritesStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useThemeStore } from '@/store/themeStore';
 
@@ -50,10 +49,8 @@ beforeEach(() => {
   mockReplace.mockClear();
   usePreferencesStore.setState({
     diets: ['ninguna'],
-    deliveryApps: ['glovo'],
     budget: 'medio',
   });
-  useFavoritesStore.setState({ saved: ['pizza-margarita'] });
   useThemeStore.getState().setAppearance('system');
 });
 
@@ -71,13 +68,11 @@ describe('ProfileScreen', () => {
     expect(usePreferencesStore.getState().budget).toBe('caro');
   });
 
-  it('alterna la app de delivery (solo Glovo) con toggleDeliveryApp', async () => {
+  it('no tiene selector de apps de delivery ni favoritos', async () => {
     await render(<ProfileScreen />);
-    expect(screen.getByTestId('app-glovo').props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(screen.getByTestId('app-glovo'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual([]);
-    await fireEvent.press(screen.getByTestId('app-glovo'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
+    expect(screen.queryByText('App de delivery')).toBeNull();
+    expect(screen.queryByTestId('app-glovo')).toBeNull();
+    expect(screen.queryByText(/favoritos/i)).toBeNull();
   });
 
   it('cambia la apariencia', async () => {
@@ -87,14 +82,14 @@ describe('ProfileScreen', () => {
     expect(screen.getByTestId('appearance-dark').props.accessibilityState.selected).toBe(true);
   });
 
-  it('Empezar de nuevo confirma y resetea preferencias y favoritos', async () => {
+  it('Empezar de nuevo confirma y restablece preferencias', async () => {
     const spy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<ProfileScreen />);
     await fireEvent.press(screen.getByTestId('setting-reset'));
     const buttons = spy.mock.calls[0][2] as { text: string; onPress?: () => void }[];
     buttons.find((b) => b.text === 'Restablecer')!.onPress!();
     expect(usePreferencesStore.getState().diets).toEqual(['ninguna']);
-    expect(useFavoritesStore.getState().saved).toEqual([]);
+    expect(usePreferencesStore.getState().budget).toBe('medio');
     spy.mockRestore();
   });
 

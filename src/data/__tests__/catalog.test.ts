@@ -1,7 +1,6 @@
 import {
   BUDGETS,
   budgetForPrice,
-  DELIVERY_APPS,
   DIETS,
   formatPrice,
   GLOVO_YELLOW,
@@ -11,8 +10,7 @@ import {
 import { GLOVO_LOGO } from '@/media/images';
 
 describe('datos de dominio y marca', () => {
-  it('solo Glovo está activo como app de delivery, con su amarillo de marca', () => {
-    expect(DELIVERY_APPS).toEqual([{ id: 'glovo', name: 'Glovo', color: '#FFC244' }]);
+  it('la marca es Glovo y su amarillo oficial (única app de delivery)', () => {
     expect(GLOVO_YELLOW).toBe('#FFC244');
   });
 

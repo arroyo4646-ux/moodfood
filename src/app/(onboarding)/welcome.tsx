@@ -44,7 +44,7 @@ export default function WelcomeScreen() {
             ¿Qué te apetece hoy?
           </Text>
           <Text variant="body" style={styles.subtitle}>
-            Recomendaciones de platos reales de locales de Glovo cerca de ti según cómo te sientes. Pide en la tienda exacta.
+            Te enseñamos una mano de 3 platos reales de Glovo cerca de ti según cómo te sientes. Pide en la ficha exacta.
           </Text>
         </Animated.View>
         <Animated.View style={[styles.cta, cta]}>

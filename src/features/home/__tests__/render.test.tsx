@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MoodTile } from '../MoodTile';
 import { SelectChip } from '../SelectChip';
 
 describe('SelectChip', () => {
@@ -19,16 +18,11 @@ describe('SelectChip', () => {
     const button = screen.getByRole('button', { name: 'Cena' });
     expect(button.props.accessibilityState).toEqual({ selected: false });
   });
-});
 
-describe('MoodTile', () => {
-  it('muestra label con icono (sin emoji) y lanza onPress', async () => {
-    const onPress = jest.fn();
-    await render(<MoodTile label="Feliz" icon="smile" selected onPress={onPress} />);
-    expect(screen.getByText('Feliz')).toBeTruthy();
+  it('no usa emojis: el icono es de línea', async () => {
+    await render(<SelectChip label="Feliz" icon="smile" selected onPress={jest.fn()} />);
     expect(screen.queryByText('😄')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('Feliz'));
-    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Feliz')).toBeTruthy();
   });
 });
 

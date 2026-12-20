@@ -7,11 +7,12 @@ import type { Diet } from '@/domain/types';
 import { DietCard, ProgressBar, ScreenLayout, SelectionHint } from '@/features/onboarding';
 import { usePreferencesStore } from '@/store/preferencesStore';
 
-/** Onboarding 1/3: restricciones alimentarias. */
+/** Onboarding 2/2: restricciones alimentarias; al continuar se completa el onboarding. */
 export default function DietsScreen() {
   const router = useRouter();
   const diets = usePreferencesStore((s) => s.diets);
   const toggleDiet = usePreferencesStore((s) => s.toggleDiet);
+  const completeOnboarding = usePreferencesStore((s) => s.completeOnboarding);
 
   const restrictive = diets.filter((d) => d !== 'ninguna');
   const count = restrictive.length;
@@ -21,7 +22,7 @@ export default function DietsScreen() {
 
   return (
     <ScreenLayout
-      top={<ProgressBar step={1} total={2} />}
+      top={<ProgressBar step={1} total={1} />}
       title="¿Alguna restricción?"
       subtitle="Cuéntanos qué comes (o no) para filtrar tus recomendaciones."
       footer={
@@ -34,9 +35,12 @@ export default function DietsScreen() {
             rest={count === 0 ? 'Verás de todo' : 'Podrás cambiarlas en tu perfil'}
           />
           <Button
-            label="Continuar"
+            label="Ver mi mano"
             testID="continue-button"
-            onPress={() => router.push('/(onboarding)/delivery')}
+            onPress={() => {
+              completeOnboarding();
+              router.replace('/(tabs)/home');
+            }}
           />
         </>
       }

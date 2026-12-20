@@ -2,18 +2,21 @@
 
 # Moodfood
 
-App iOS que resuelve el problema de no saber qué comer: según tu estado de ánimo, el momento del día y tu
-presupuesto, te recomienda un **plato real de Glovo que puedes pedir cerca de ti** (radio de 5 km) y te
-lleva directo a la tienda exacta en Glovo (España).
+App iOS que resuelve el problema de no saber qué comer: abres la app, te enseña **una mano de 3 platos
+reales de Glovo** que puedes pedir cerca de ti (radio de 5 km) según tu ánimo, la hora y tu presupuesto, y
+cada carta te lleva directo a la ficha exacta del plato en Glovo (España). Sin listas, sin favoritos y sin
+rerolls infinitos: la decisión es inmediata.
 
 ## Cómo funciona
 
-1. Al entrar, eliges tus preferencias: restricciones alimentarias y apps de delivery (solo Glovo).
-2. En "Descubrir" haces un check-in rápido: qué comida toca (desayuno/comida/merienda/cena), cómo te sientes y
-   cuánto quieres gastar.
+1. Al entrar (solo la primera vez), eliges tus restricciones alimentarias. Se pide solo Glovo.
+2. En "Hoy" la app adivina la comida que toca (desayuno/comida/merienda/cena) según la hora y te enseña la
+   mano: el primer plato es la mejor apuesta y los demás buscan variedad de restaurante.
 3. La app usa tu ubicación para pedir al backend el catálogo real de tiendas y platos de Glovo a menos de 5 km.
-4. Toca "Sorpréndeme": te da un plato con la razón de por qué encaja contigo.
-5. Pídelo en Glovo con un toque, guárdalo en "Me apetece" o pide otra opción.
+4. Deslizas entre las 3 cartas (foto, local, precio y razón reales). Si ninguna encaja, al llegar a la última
+   puedes pedir "Otra mano": platos nuevos, sin repetir los que ya has visto.
+5. "Pedir en Glovo" abre la ficha exacta del plato en un toque; ahí solo pulsas "Añadir".
+6. El botón "Ajustar" cambia comida, presupuesto o restricciones y la mano se recalcula al instante.
 
 Nunca se muestran tiendas lejanas como sustituto: si no hay ninguna tienda de Glovo en 5 km, se avisa con la
 distancia a la más cercana. Las tiendas sin reparto (`deliveryNotAvailable`) siempre se excluyen; si hay
@@ -56,6 +59,7 @@ Solo se publica con **EAS Update** a la rama `expo-go` (para Expo Go). **No** se
 
 ## Stack
 
-Expo SDK 58 · Expo Router · TypeScript · Zustand + AsyncStorage · react-native-reanimated · react-native-svg.
+Expo SDK 58 · Expo Router · TypeScript · Zustand + AsyncStorage · react-native-reanimated · react-native-svg ·
+expo-linear-gradient.
 
 Created in [T3 Code](https://t3.codes).

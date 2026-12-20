@@ -1,14 +1,12 @@
 /// <reference types="jest" />
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { DIETS, DELIVERY_APPS } from '@/domain/catalogData';
+import { DIETS } from '@/domain/catalogData';
 import { usePreferencesStore } from '@/store/preferencesStore';
 
-import DeliveryScreen from '../../../app/(onboarding)/delivery';
 import DietsScreen from '../../../app/(onboarding)/diets';
 import WelcomeScreen from '../../../app/(onboarding)/welcome';
 import { DietCard } from '../DietCard';
-import { DeliveryTile } from '../DeliveryTile';
 import { ProgressBar } from '../ProgressBar';
 
 // Reanimated corre en el hilo nativo: en Jest usamos un mock ligero de su API.
@@ -84,20 +82,6 @@ describe('DietCard', () => {
   });
 });
 
-describe('DeliveryTile', () => {
-  it('renderiza Glovo con su logo real y llama a onPress con el id', async () => {
-    const onPress = jest.fn();
-    await render(<DeliveryTile app={DELIVERY_APPS[0]} index={0} active={false} onPress={onPress} />);
-    const tile = screen.getByTestId('delivery-tile-glovo');
-    expect(screen.getByText('Glovo')).toBeTruthy();
-    expect(screen.getByTestId('delivery-tile-glovo-logo')).toBeTruthy();
-    expect(screen.queryByText('J')).toBeNull();
-    expect(tile.props.accessibilityState).toEqual({ checked: false });
-    await fireEvent.press(tile);
-    expect(onPress).toHaveBeenCalledWith('glovo');
-  });
-});
-
 describe('ProgressBar', () => {
   it('expone el paso actual', async () => {
     await render(<ProgressBar step={2} total={2} />);
@@ -112,16 +96,17 @@ describe('ProgressBar', () => {
 });
 
 describe('WelcomeScreen', () => {
-  it('presenta la app y navega a dietas', async () => {
+  it('presenta la mano de 3 y navega a las restricciones', async () => {
     await render(<WelcomeScreen />);
     expect(screen.getByText('¿Qué te apetece hoy?')).toBeTruthy();
+    expect(screen.getByText(/mano de 3 platos reales/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('welcome-start'));
     expect(mockRouter.push).toHaveBeenCalledWith('/(onboarding)/diets');
   });
 });
 
 describe('DietsScreen', () => {
-  it('Continuar navega a delivery y guarda la selección', async () => {
+  it('guarda la selección y completa el onboarding hacia la home', async () => {
     await render(<DietsScreen />);
     expect(screen.getByTestId('continue-button').props.accessibilityState.disabled).toBeFalsy();
 
@@ -130,33 +115,13 @@ describe('DietsScreen', () => {
     expect(screen.getByText('1 restricción')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('continue-button'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/(onboarding)/delivery');
+    expect(usePreferencesStore.getState().onboarded).toBe(true);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/home');
   });
 
   it('Sin restricciones es la opción por defecto', async () => {
     await render(<DietsScreen />);
     expect(screen.getByTestId('diet-card-ninguna').props.accessibilityState).toEqual({ checked: true });
     expect(usePreferencesStore.getState().diets).toEqual(['ninguna']);
-  });
-});
-
-describe('DeliveryScreen', () => {
-  it('completa el onboarding y abre el inicio', async () => {
-    await render(<DeliveryScreen />);
-    expect(screen.getByText('¿Dónde pides?')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('continue-button'));
-    expect(usePreferencesStore.getState().onboarded).toBe(true);
-    expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/home');
-  });
-
-  it('permite activar y desactivar Glovo', async () => {
-    await render(<DeliveryScreen />);
-    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
-    expect(screen.getByText('Glovo activado')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('delivery-tile-glovo'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual([]);
-    expect(screen.getByText('Sin app')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('delivery-tile-glovo'));
-    expect(usePreferencesStore.getState().deliveryApps).toEqual(['glovo']);
   });
 });

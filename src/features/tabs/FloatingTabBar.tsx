@@ -12,8 +12,7 @@ import {
 import { makeStyles, shadows, useTheme } from '@/theme';
 
 export const TAB_ITEMS: Record<string, { label: string; icon: IconName }> = {
-  home: { label: 'Descubrir', icon: 'bowl' },
-  list: { label: 'Mi lista', icon: 'heart' },
+  home: { label: 'Hoy', icon: 'bowl' },
   profile: { label: 'Perfil', icon: 'profile' },
 };
 
@@ -74,7 +73,8 @@ const useStyles = makeStyles((c) =>
       borderColor: c.line,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: 'center',
+      gap: 12,
       paddingHorizontal: 10,
       ...shadows.soft,
     },

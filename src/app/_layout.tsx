@@ -11,7 +11,6 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useFavoritesStore } from '@/store/favoritesStore';
 import { usePreferencesStore } from '@/store/preferencesStore';
 import { useThemeStore } from '@/store/themeStore';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -44,9 +43,8 @@ export default function RootLayout() {
     Inter_700Bold,
   });
   const prefsReady = usePreferencesStore((s) => s.hydrated);
-  const favsReady = useFavoritesStore((s) => s.hydrated);
   const themeReady = useThemeStore((s) => s.hydrated);
-  const ready = fontsLoaded && prefsReady && favsReady && themeReady;
+  const ready = fontsLoaded && prefsReady && themeReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});

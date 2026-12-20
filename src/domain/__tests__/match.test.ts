@@ -1,6 +1,6 @@
 import { TEST_DISHES as DISHES } from '@/test/fixtures';
 
-import { buildReason, dietCompatible, mulberry32, rankDishes, recommend, scoreDish } from '../match';
+import { buildReason, dietCompatible, mulberry32, rankDishes, recommend, recommendMany, scoreDish } from '../match';
 import type { MatchInput, MoodId } from '../types';
 
 const input: MatchInput = { mealType: 'cena', mood: 'cansado', budget: 'medio', diets: ['ninguna'] };
@@ -118,5 +118,41 @@ describe('domain/match', () => {
       expect(r.dish.glutenFree).toBe(true);
       expect(r.dish.lactoseFree).toBe(true);
     }
+  });
+});
+
+describe('recommendMany', () => {
+  it('devuelve como máximo las ideas pedidas y sin platos repetidos', () => {
+    const list = recommendMany(DISHES, input, 7, { count: 4 });
+    expect(list).toHaveLength(4);
+    expect(new Set(list.map((r) => r.dish.id)).size).toBe(4);
+    expect(list[0].score).toBeGreaterThanOrEqual(list[1].score);
+  });
+
+  it('busca variedad de restaurantes antes de repetir local', () => {
+    const list = recommendMany(DISHES, input, 7, { count: 5 });
+    const restaurants = list.map((r) => r.dish.restaurantId);
+    // Los fixtures tienen 5 restaurantes con platos de cena: debe haber al menos 3 distintos.
+    expect(new Set(restaurants).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('respeta dieta y tipo de comida en todas las ideas', () => {
+    const list = recommendMany(DISHES, { ...input, diets: ['vegetariano'] }, 3, { count: 6 });
+    expect(list.length).toBeGreaterThan(0);
+    for (const r of list) {
+      expect(r.dish.vegetarian).toBe(true);
+      expect(r.dish.mealTypes).toContain('cena');
+    }
+  });
+
+  it('excluye los platos indicados', () => {
+    const first = recommendMany(DISHES, input, 7, { count: 1 })[0];
+    const rest = recommendMany(DISHES, input, 7, { count: 6, exclude: [first.dish.id] });
+    expect(rest.map((r) => r.dish.id)).not.toContain(first.dish.id);
+  });
+
+  it('devuelve una lista vacía si no hay candidatos', () => {
+    expect(recommendMany([], input, 1, { count: 4 })).toEqual([]);
+    expect(recommendMany(DISHES, { ...input, mealType: 'desayuno', diets: ['vegano'] }, 1, { count: 4 })).toEqual([]);
   });
 });

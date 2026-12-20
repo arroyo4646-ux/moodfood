@@ -1,4 +1,4 @@
-import type { BudgetMeta, DeliveryApp, Diet, MealTypeMeta, Mood } from './types';
+import type { BudgetMeta, Diet, MealTypeMeta, Mood } from './types';
 
 export const MEAL_TYPES: MealTypeMeta[] = [
   { id: 'desayuno', label: 'Desayuno' },
@@ -32,11 +32,8 @@ export const BUDGETS: BudgetMeta[] = [
   { id: 'caro', label: 'Capricho', symbol: '$$$' },
 ];
 
+/** Amarillo de marca de Glovo (botones y CTA). */
 export const GLOVO_YELLOW = '#FFC244';
-
-export const DELIVERY_APPS: DeliveryApp[] = [
-  { id: 'glovo', name: 'Glovo', color: GLOVO_YELLOW },
-];
 
 /** Presupuesto derivado del precio real del plato (EUR). */
 export function budgetForPrice(price: number): BudgetMeta['id'] {

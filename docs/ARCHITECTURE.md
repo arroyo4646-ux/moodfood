@@ -10,13 +10,13 @@ Alias de imports: `@/` → `src/`. Solo pantalla vertical. Tema claro/oscuro.
 src/
   app/                  rutas (Expo Router)
     _layout.tsx         raíz: fuentes, hidratación de stores, Stack
-    index.tsx           redirige a onboarding o al descubrimiento
-    (onboarding)/       welcome → diets → delivery
-    (tabs)/             home · list · profile
+    index.tsx           redirige a onboarding o a la home
+    (onboarding)/       welcome → diets (2 pasos, sin selector de apps)
+    (tabs)/             home · profile (sin "Mi lista")
   config/api.ts         URL del backend de catálogo + radio (5 km)
   theme/                colores, tipografías, radios, sombras
   domain/               tipos + datos estáticos de dominio + lógica pura (match.ts, geo.ts)
-  store/                catalogStore + preferencesStore + favoritesStore + locationStore + themeStore
+  store/                catalogStore + preferencesStore + locationStore + themeStore
   data/                 hooks públicos (hooks.ts) sobre el catálogo remoto
   components/
     ui/                 Text, Button, Icon (primitivas compartidas)
@@ -24,8 +24,9 @@ src/
   features/
     glovo/              reverseGeocode (Glovo) para resolver la zona del usuario
     location/           useLocation (permisos + fallback)
-    links/              deep links a la tienda exacta de Glovo
-    home/ list/ …       UI por pantalla
+    links/              deep links a la ficha exacta del plato en Glovo
+    home/               la mano de 3: HandCard, HandCarousel, TuneSheet, StateCard, moodMeta
+    onboarding/ profile/ tabs/   UI por pantalla
   media/                solo marca: images.ts + brand/glovo-logo.png
 ```
 
@@ -44,13 +45,16 @@ src/
 ## Dominio
 
 - Tipos: `MealType` (`desayuno|comida|merienda|cena`), `MoodId` (8 ánimos), `DietId`, `BudgetId`,
-  `DeliveryAppId`, `Dish`, `Restaurant`, `Recommendation`, `MatchInput`.
-- `domain/match.ts`: `recommend()`, `rankDishes()`, `scoreDish()`, `dietCompatible()`, `buildReason()` (lógica pura).
+  `Dish`, `Restaurant`, `Recommendation`, `MatchInput`.
+- `domain/match.ts`: `recommendMany()` (la mano: shortlist ordenada con variedad de restaurante), `recommend()`,
+  `rankDishes()`, `scoreDish()`, `dietCompatible()`, `buildReason()` (lógica pura).
 - `domain/geo.ts`: Haversine y `restaurantIdsWithinRadius()` (devuelve un `Set`, nunca cae a tiendas lejanas).
-- `data/hooks.ts`: `useRecommendation(input)`, `filterDishesByContext(...)`, `getDish(id)`,
-  `getRestaurant(id)`. Primero filtra por radio de 5 km; excluye tiendas con `deliveryNotAvailable`; si hay
-  alguna tienda cercana abierta (`open !== false`) solo usa esas; si todas las cercanas están cerradas
-  mantiene su carta para que la app siga funcionando con el aviso "Cerrado ahora".
+- `data/hooks.ts`: `useHand(input, { location })` → `{ hand, deal, reset }`: mano acotada (por defecto 3),
+  semilla estable por mano y exclusión efímera de platos vistos (se resetea al cambiar ánimo/filtros o al
+  agotar candidatos). `filterDishesByContext(...)`, `getDish(id)`, `getRestaurant(id)`. Primero filtra por
+  radio de 5 km; excluye tiendas con `deliveryNotAvailable`; si hay alguna tienda cercana abierta
+  (`open !== false`) solo usa esas; si todas las cercanas están cerradas mantiene su carta para que la app
+  siga funcionando con el aviso "Cerrado ahora".
 
 ## Catálogo remoto (`catalogStore`)
 
@@ -60,8 +64,8 @@ src/
   `GET /api/catalog?lat=…&lon=…&radius=5` con timeout de 12 s, deduplica peticiones en curso y guarda
   `status` (`idle|loading|ready|error`), `stores`, `dishes`, `nearestKm`, `version`, `loadedFor`.
   Si la API falla, limpia los datos y expone el error para reintentar.
-- La home y la lista de guardados cargan el catálogo automáticamente al tener coordenadas; si no hay
-  tiendas en el radio muestran un estado vacío con la distancia a la tienda más cercana (nunca tiendas lejos).
+- La home carga el catálogo automáticamente al tener coordenadas; si no hay tiendas en el radio muestran un
+  estado vacío con la distancia a la tienda más cercana (nunca tiendas lejos).
 
 ## Backend de catálogo (fuera de este repo, en la VM)
 
@@ -82,17 +86,18 @@ Ruta en la VM: `/home/dev/moodfood-api`.
 
 ## Stores (persistidos en AsyncStorage)
 
-- `usePreferencesStore`: `diets`, `deliveryApps`, `budget`, `onboarded`, `hydrated` + setters.
-- `useFavoritesStore`: `saved` (ids de platos), `toggle`/`remove`/`clear`, `hydrated`.
+- `usePreferencesStore`: `diets`, `budget`, `onboarded`, `hydrated` + setters.
 - `useLocationStore`: última ubicación/etiqueta del usuario.
 - `useThemeStore`: `appearance` (`system|light|dark`).
+
+No hay store de favoritos ni de apps de delivery: el producto pide siempre en Glovo y no guarda platos.
 
 ## Delivery
 
 - `features/links/openDelivery.ts`: `openDishOnGlovo(id)` abre la ficha exacta del plato en Glovo usando
   `dish.productUrl` (generada por el backend con `productId` + `storeProductId`); si el plato no tiene
   `productUrl`, cae a la tienda del restaurante (`restaurant.url`). Añadir a la cesta se hace dentro de
-  Glovo (no hay API pública para hacerlo desde fuera). Solo existe Glovo como app de delivery activa.
+  Glovo (no hay API pública para hacerlo desde fuera). Glovo es la única app de delivery.
 
 ## Publicación
 

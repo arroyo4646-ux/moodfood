@@ -58,6 +58,12 @@ export default function HomeScreen() {
     };
   }, []);
 
+  // Pide la ubicación automáticamente la primera vez (sin obligar a tocar el chip).
+  const locationResolve = location.resolve;
+  useEffect(() => {
+    if (location.status === 'idle') locationResolve();
+  }, [location.status, locationResolve]);
+
   const input = useMemo<MatchInput>(() => ({ mealType, mood, budget, diets }), [mealType, mood, budget, diets]);
   // "Otra" nunca repite el plato que se está mostrando: se excluye de la recomendación.
   const excludeIds = useMemo(() => (shown ? [shown.dish.id] : EMPTY_EXCLUDE), [shown]);

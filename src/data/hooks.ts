@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { NEARBY_RADIUS_KM, restaurantIdsWithinRadius, type Coords } from '@/domain/geo';
+import { NEARBY_RADIUS_KM, distanceToStore, restaurantIdsWithinRadius, type Coords } from '@/domain/geo';
 import { recommend } from '@/domain/match';
 import type { Dish, MatchInput, Recommendation, Restaurant } from '@/domain/types';
 import type { StoreAvailability } from '@/features/glovo/client';
@@ -82,7 +82,10 @@ export function useRecommendation(
   const recommendation = useMemo(() => {
     const candidates = filterDishesByContext(DISHES, RESTAURANTS, context);
     const penalized = new Set(context.recentRestaurantIds ?? []);
-    return recommend(candidates, input, [...saved, ...excludeIds], seed, penalized);
+    const distances = context.location
+      ? new Map(RESTAURANTS.map((r) => [r.id, distanceToStore(context.location!, r)]))
+      : undefined;
+    return recommend(candidates, input, [...saved, ...excludeIds], seed, penalized, distances);
   }, [input, saved, excludeIds, seed, context.location, context.availability, context.recentRestaurantIds]);
   const reroll = useCallback(() => setSeed(Math.floor(Math.random() * 1e9)), []);
 

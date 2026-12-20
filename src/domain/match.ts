@@ -41,6 +41,7 @@ export function scoreDish(
   input: MatchInput,
   rng: () => number,
   penalizedRestaurantIds?: ReadonlySet<string>,
+  distances?: ReadonlyMap<string, number>,
 ): number {
   if (!dietCompatible(dish, input.diets)) return -1;
   if (!dish.mealTypes.includes(input.mealType)) return -1;
@@ -52,6 +53,12 @@ export function scoreDish(
 
   // Presupuesto: +10 exacto, penaliza si se pasa.
   score += budgetPenalty(dish, input.budget) * 10 + (dish.budget === input.budget ? 10 : 0);
+
+  // Cercanía: cuanto más lejos, menos puntúa (la distancia es lo que más pesa).
+  if (distances) {
+    const km = distances.get(dish.restaurantId);
+    if (km != null) score -= Math.round(km * 6);
+  }
 
   // Con poca energía suma lo reconfortante, caliente o de calle (sin tiempos inventados).
   if (input.mood === 'cansado' || input.mood === 'estresado') {
@@ -105,11 +112,12 @@ export function rankDishes(
   exclude: string[],
   seed: number,
   penalizedRestaurantIds?: ReadonlySet<string>,
+  distances?: ReadonlyMap<string, number>,
 ): { dish: Dish; score: number }[] {
   const rng = mulberry32(seed);
   const ranked = dishes
     .filter((d) => !exclude.includes(d.id))
-    .map((dish) => ({ dish, score: scoreDish(dish, input, rng, penalizedRestaurantIds) }))
+    .map((dish) => ({ dish, score: scoreDish(dish, input, rng, penalizedRestaurantIds, distances) }))
     .filter((r) => r.score >= 0)
     .sort((a, b) => b.score - a.score);
   return ranked;
@@ -129,8 +137,9 @@ export function recommend(
   exclude: string[],
   seed: number,
   penalizedRestaurantIds?: ReadonlySet<string>,
+  distances?: ReadonlyMap<string, number>,
 ): Recommendation | null {
-  const ranked = rankDishes(dishes, input, exclude, seed, penalizedRestaurantIds);
+  const ranked = rankDishes(dishes, input, exclude, seed, penalizedRestaurantIds, distances);
   const top = ranked[0];
   if (!top) return null;
 

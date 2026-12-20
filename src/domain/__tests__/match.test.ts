@@ -97,6 +97,19 @@ describe('domain/match', () => {
     }
   });
 
+  it('prefiere restaurantes más cercanos cuando hay distancias', () => {
+    const base = DISHES.find((d) => d.mealTypes.includes('cena') && d.budget === 'medio')!;
+    const near = { ...base, id: 'near', restaurantId: 'cerca' };
+    const far = { ...base, id: 'far', restaurantId: 'lejos' };
+    const distances = new Map([
+      ['cerca', 0.2],
+      ['lejos', 5],
+    ]);
+    const a = scoreDish(near, input, mulberry32(1), undefined, distances);
+    const b = scoreDish(far, input, mulberry32(1), undefined, distances);
+    expect(a).toBeGreaterThan(b);
+  });
+
   it('devuelve null si no hay platos compatibles', () => {
     const r = recommend(DISHES, { ...input, mealType: 'cena', diets: ['vegano', 'sin_gluten', 'sin_lactosa'] }, [], 1);
     // Con tantas restricciones puede que no quede ninguno: si queda, debe cumplirlas todas.
